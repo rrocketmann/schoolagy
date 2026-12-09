@@ -339,11 +339,11 @@ gtag('config', 'G-C7MHSFPRSE');
       return '<div class="upcoming-event hidden-important" data-start="' + start + '"><div class="upcoming-item-content"><span class="mini-icon ' + icon + ' submission-event-icon"></span><a class="event-title" href="#">' + title + '<br><span class="small gray">Due ' + due + '<br>' + course + '</span></a>' + (clock ? dueClock : '') + '</div></div>';
     }
     var submissionsHtml = '<div><div class="upcoming-list"><div id="upcoming_submissions" class="date-header"><div class="upcoming-date-title">Upcoming</div></div>'
-      + submission('grade-item-icon', 'Homework: Finish Notes &amp; Flashcards Sections 1-4 in Lesson 9: The Constitution', 'Wednesday, December 9, 2026 at 8:30 am', 'S St 8', '1796833800', true)
-      + submission('grade-item-icon', 'HW - Review', 'Thursday, December 10, 2026 at', 'Algebra 1', '1796975940', false)
-      + submission('grade-item-icon', 'Unit 4 Test', 'Thursday, December 10, 2026 at', 'Algebra 1', '1796975941', false)
-      + submission('assessment-icon', 'Practice Constitution Exam', 'Friday, December 11, 2026 at 9:30 am', 'S St 8', '1797010200', false)
-      + submission('grade-item-icon', 'Constitution - What to Study', 'Friday, December 11, 2026 at', 'S St 8', '1797062340', false)
+      + submission('grade-item-icon', 'Homework', 'Wednesday, December 9, 2026 at 8:30 am', 'Class', '1796833800', true)
+      + submission('grade-item-icon', 'Review', 'Thursday, December 10, 2026 at', 'Class', '1796975940', false)
+      + submission('grade-item-icon', 'Unit test', 'Thursday, December 10, 2026 at', 'Class', '1796975941', false)
+      + submission('assessment-icon', 'Practice quiz', 'Friday, December 11, 2026 at 9:30 am', 'Class', '1797010200', false)
+      + submission('grade-item-icon', 'Study guide', 'Friday, December 11, 2026 at', 'Class', '1797062340', false)
       + '</div></div>';
     function calEvent(dateLabel, day, title, time, start) {
       var timeHtml = time ? '<span class="upcoming-time">' + time + '</span>' : '';
@@ -352,10 +352,9 @@ gtag('config', 'G-C7MHSFPRSE');
         + '<div class="upcoming-event hidden-important" data-start="' + start + '"><div class="upcoming-item-content"><span class="mini-event-icon ' + dayClass + '"></span><span class="infotip"><a class="event-title" href="#">' + title + '</a>' + timeHtml + '</span></div></div>';
     }
     var upcomingHtml = '<div id="upcoming-events" class="upcoming-events upcoming-events-wrapper"><aside role="complementary" aria-label="Upcoming Events"><div class="upcoming-calendar-link"><a href="/user-calendar">Calendar</a></div><h2 class="h2-med">Upcoming Events</h2><div class="upcoming-list">'
-      + calEvent('Wednesday, January 6, 2027', 6, 'DC Trip Meeting in Room 300', '11:40 am', '1799264400')
-      + calEvent('Thursday, January 7, 2027', '?', 'San Jose Taiko Assembly (January 7th, Period 3)', '', '1799308800')
-      + calEvent('Wednesday, February 3, 2027', 3, 'DC Trip Meeting in Room 300', '11:40 am', '1801683600')
-      + calEvent('Wednesday, March 3, 2027', 3, 'DC Trip Meeting in Room 300', '11:40 am', '1804102800')
+      + calEvent('Wednesday, January 6, 2027', 6, 'Class meeting', '11:40 am', '1799264400')
+      + calEvent('Wednesday, February 3, 2027', 3, 'Class meeting', '11:40 am', '1801683600')
+      + calEvent('Wednesday, March 3, 2027', 3, 'Class meeting', '11:40 am', '1804102800')
       + '</div></aside></div>';
     var bodies = {
       '/home/upcoming_ajax': { html: upcomingHtml },

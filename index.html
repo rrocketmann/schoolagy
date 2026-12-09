@@ -334,17 +334,29 @@ gtag('config', 'G-C7MHSFPRSE');
     var jq = window.jQuery;
     if (!jq || jq.ajax.__sgHome) return;
     var real = jq.ajax;
-    function submission(title, due, start) {
-      return '<div class="upcoming-event hidden-important" data-start="' + start + '"><div class="upcoming-item-content"><span class="mini-icon grade-item-icon submission-event-icon"></span><a class="event-title" href="#">' + title + '<br><span class="small gray">Due ' + due + '<br>Class</span></a></div></div>';
+    var dueClock = '<span class="user-icons" title="Due date"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25" fill="none" stroke="#3a95a6" stroke-width="1.6"/><path d="M12 7.5V12.2l3.1 1.9" fill="none" stroke="#3a95a6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    function submission(icon, title, due, course, start, clock) {
+      return '<div class="upcoming-event hidden-important" data-start="' + start + '"><div class="upcoming-item-content"><span class="mini-icon ' + icon + ' submission-event-icon"></span><a class="event-title" href="#">' + title + '<br><span class="small gray">Due ' + due + '<br>' + course + '</span></a>' + (clock ? dueClock : '') + '</div></div>';
     }
     var submissionsHtml = '<div><div class="upcoming-list"><div id="upcoming_submissions" class="date-header"><div class="upcoming-date-title">Upcoming</div></div>'
-      + submission('Class Notes', 'Monday, November 30, 2026 at 11:59 pm', '1796111940')
-      + submission('Reading', 'Monday, November 30, 2026 at 11:59 pm', '1796111940')
-      + submission('Quiz', 'Thursday, December 3, 2026 at 11:59 pm', '1796371140')
-      + submission('Practice', 'Monday, December 7, 2026 at 11:59 pm', '1796716740')
-      + submission('Test', 'Thursday, December 10, 2026 at 11:59 pm', '1796975940')
+      + submission('grade-item-icon', 'Homework: Finish Notes &amp; Flashcards Sections 1-4 in Lesson 9: The Constitution', 'Wednesday, December 9, 2026 at 8:30 am', 'S St 8', '1796833800', true)
+      + submission('grade-item-icon', 'HW - Review', 'Thursday, December 10, 2026 at', 'Algebra 1', '1796975940', false)
+      + submission('grade-item-icon', 'Unit 4 Test', 'Thursday, December 10, 2026 at', 'Algebra 1', '1796975941', false)
+      + submission('assessment-icon', 'Practice Constitution Exam', 'Friday, December 11, 2026 at 9:30 am', 'S St 8', '1797010200', false)
+      + submission('grade-item-icon', 'Constitution - What to Study', 'Friday, December 11, 2026 at', 'S St 8', '1797062340', false)
       + '</div></div>';
-    var upcomingHtml = '<div id="upcoming-events" class="upcoming-events upcoming-events-wrapper"><aside role="complementary" aria-label="Upcoming Events"><div class="upcoming-calendar-link"><a href="/user-calendar">Calendar</a></div><h2 class="h2-med">Upcoming Events</h2><div class="upcoming-list"><div id="upcoming_events" class="date-header hidden"><div class="upcoming-date-title">Wednesday, December 2, 2026</div></div><div class="upcoming-event hidden-important" data-start="1796240400"><div class="upcoming-item-content"><span class="mini-event-icon day-02"></span><span class="infotip"><a class="event-title" href="#">Class Meeting</a><span class="upcoming-time">11:40 am</span></span></div></div></div></aside></div>';
+    function calEvent(dateLabel, day, title, time, start) {
+      var timeHtml = time ? '<span class="upcoming-time">' + time + '</span>' : '';
+      var dayClass = 'day-' + (day < 10 ? '0' : '') + day;
+      return '<div id="upcoming_events" class="date-header hidden"><div class="upcoming-date-title">' + dateLabel + '</div></div>'
+        + '<div class="upcoming-event hidden-important" data-start="' + start + '"><div class="upcoming-item-content"><span class="mini-event-icon ' + dayClass + '"></span><span class="infotip"><a class="event-title" href="#">' + title + '</a>' + timeHtml + '</span></div></div>';
+    }
+    var upcomingHtml = '<div id="upcoming-events" class="upcoming-events upcoming-events-wrapper"><aside role="complementary" aria-label="Upcoming Events"><div class="upcoming-calendar-link"><a href="/user-calendar">Calendar</a></div><h2 class="h2-med">Upcoming Events</h2><div class="upcoming-list">'
+      + calEvent('Wednesday, January 6, 2027', 6, 'DC Trip Meeting in Room 300', '11:40 am', '1799264400')
+      + calEvent('Thursday, January 7, 2027', 7, 'San Jose Taiko Assembly (January 7th, Period 3)', '', '1799308800')
+      + calEvent('Wednesday, February 3, 2027', 3, 'DC Trip Meeting in Room 300', '11:40 am', '1801683600')
+      + calEvent('Wednesday, March 3, 2027', 3, 'DC Trip Meeting in Room 300', '11:40 am', '1804102800')
+      + '</div></aside></div>';
     var bodies = {
       '/home/upcoming_ajax': { html: upcomingHtml },
       '/home/recently_completed_ajax': { html: '' },
@@ -482,7 +494,11 @@ gtag('config', 'G-C7MHSFPRSE');
     '.s-edge-feed .post-body.s-rte p:last-child{margin-bottom:0}',
     '#sg-welcome{margin:0 0 16px;background:#fff;border:1px solid #e4e6e8;border-radius:4px;padding:14px 16px;color:#333;font:15px/1.45 Roboto,Arial,Helvetica,sans-serif}',
     '#sg-welcome p{margin:0 0 8px}',
-    '#sg-welcome button{margin-top:4px;border:0;background:#0677ba;color:#fff;font:700 13px/32px sans-serif;padding:0 12px;border-radius:4px;cursor:pointer}'
+    '#sg-welcome button{margin-top:4px;border:0;background:#0677ba;color:#fff;font:700 13px/32px sans-serif;padding:0 12px;border-radius:4px;cursor:pointer}',
+    '#right-column .refresh-button{color:#0677ba;font-weight:700;cursor:pointer}',
+    '#right-column .refresh-icon{width:14px;height:14px}',
+    '#todo .user-icons{float:right;margin:0;top:2px}',
+    '#todo .user-icons svg{width:22px;height:22px;display:block}'
   ].join('');
   document.head.appendChild(s);
 

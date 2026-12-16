@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<script>document.write('<script src="'+new URL('../js/panic.js',location.href).href+'"><\/script>');</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starship</title>
+<style>
+  :root { --ink: #d7e0ea; --dim: #8b97a8; --line: #314056; --amber: #e7a23a; --amber-2: #f0c36a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07090f; color: var(--ink); }
+  body { font: 16px/1.35 ui-monospace, "SF Mono", "Courier New", monospace; overflow: hidden; }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 18px 14px 16px;
+    background: linear-gradient(transparent, #07090f 28%);
+    display: grid; justify-items: center;
+  }
+  .panel {
+    position: relative;
+    width: min(580px, 100%);
+    padding: 16px 16px 14px;
+    background:
+      linear-gradient(var(--amber), var(--amber)) 0 0 / 14px 2px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 0 0 / 2px 14px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 100% 0 / 14px 2px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 100% 0 / 2px 14px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 0 100% / 14px 2px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 0 100% / 2px 14px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 100% 100% / 14px 2px no-repeat,
+      linear-gradient(var(--amber), var(--amber)) 100% 100% / 2px 14px no-repeat,
+      #0c1018ee;
+    box-shadow: 0 0 0 1px #5c6d86, 0 0 0 4px #0b0f16, 0 0 0 5px #2c3a4e;
+  }
+  .kicker {
+    margin: 0 0 4px;
+    color: var(--amber-2);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  h1 {
+    display: flex; align-items: center;
+    margin: 0 0 10px;
+    font-size: 26px; letter-spacing: 0.18em; font-weight: 700;
+  }
+  .mark {
+    display: inline-block;
+    width: 1px; height: 1px;
+    margin: 0 22px 10px 3px;
+    background: transparent;
+    transform: scale(2);
+    transform-origin: left bottom;
+    box-shadow:
+      4px 0 #f7f4ee,
+      3px 1px #e7edf3, 4px 1px #d6dbe2, 5px 1px #2a272c,
+      2px 2px #d6dbe2, 3px 2px #d6dbe2, 4px 2px #9aa3ae, 5px 2px #1a181c, 6px 2px #1a181c,
+      2px 3px #e7edf3, 3px 3px #7ec8ea, 4px 3px #8e97a3, 5px 3px #1a181c, 6px 3px #1a181c,
+      1px 4px #121014, 2px 4px #d6dbe2, 3px 4px #d6dbe2, 4px 4px #8e97a3, 5px 4px #1a181c, 6px 4px #1a181c, 7px 4px #121014,
+      2px 5px #d6dbe2, 3px 5px #c4a574, 4px 5px #8a7560, 5px 5px #1a181c, 6px 5px #1a181c,
+      1px 6px #121014, 2px 6px #c4a574, 3px 6px #a87858, 4px 6px #8a7560, 5px 6px #c44e24, 6px 6px #c44e24, 7px 6px #121014,
+      3px 7px #f0a03a, 4px 7px #fff4c4, 5px 7px #f0a03a;
+  }
+  p { margin: 0 0 10px; }
+  .dim { color: var(--dim); }
+  button {
+    appearance: none; border: 1px solid var(--amber); background: #1a140c; color: var(--amber);
+    font: inherit; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 10px 14px; cursor: pointer;
+    box-shadow: inset 0 1px 0 #f0c36a, inset 0 -2px 0 #6a4a16, 0 0 0 1px #07090f;
+  }
+  button:hover { background: #241a0e; }
+  button:active { transform: translateY(1px); box-shadow: inset 0 2px 0 #6a4a16, 0 0 0 1px #07090f; }
+  button:focus-visible { outline: 2px solid var(--amber-2); outline-offset: 2px; }
+  .gauges {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 0.85fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .gauge {
+    min-width: 0;
+    background: #07090f;
+    border: 1px solid var(--line);
+    padding: 6px 8px 7px;
+    box-shadow: inset 0 0 0 1px #121820;
+  }
+  .gauge span {
+    display: block;
+    color: var(--dim);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .gauge b {
+    display: block;
+    margin-top: 2px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gauge[data-regime="Atmosphere"] b { color: #9fd6ff; }
+  .gauge[data-regime="Low orbit"] b,
+  .gauge[data-regime="High orbit"] b { color: #e7c98a; }
+  .gauge[data-regime="Outbound"] b { color: #d5c6ff; }
+  .prompt { font-size: 22px; margin: 2px 0 8px; letter-spacing: 0.01em; }
+  .meter { display: flex; gap: 4px; height: 10px; margin: 0 0 10px; }
+  .meter i {
+    flex: 1; display: block; background: #1a2333;
+    box-shadow: inset 0 -2px 0 #10161f, inset 0 1px 0 #2a3648;
+  }
+  .meter i.on { background: var(--amber); box-shadow: inset 0 1px 0 #f6d48a, inset 0 -2px 0 #a86b16; }
+  form { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink);
+    background: #07090f; border: 1px solid var(--line); padding: 10px;
+    box-shadow: inset 0 2px 0 #10151c;
+  }
+  input:focus { outline: none; border-color: var(--amber); box-shadow: inset 0 2px 0 #10151c, 0 0 0 1px #6a4a16; }
+  .note { min-height: 1.3em; margin: 8px 0 0; font-weight: 700; letter-spacing: 0.02em; }
+  .note.bad { color: #e07a68; }
+  .note.good { color: #8fd18a; }
+  .big { font-size: 36px; margin: 4px 0 8px; letter-spacing: 0.04em; }
+  [hidden] { display: none !important; }
+  @media (max-width: 540px) {
+    .gauges { grid-template-columns: 1fr 1fr; }
+    .gauge.end { grid-column: 1 / -1; }
+    h1 { font-size: 20px; letter-spacing: 0.12em; }
+    .gauge b, .prompt { font-size: 17px; }
+  }
+</style>
+<canvas id="sky"></canvas>
+<div class="dock">
+  <div class="panel">
+    <section id="start">
+      <p class="kicker">Flight log</p>
+      <h1><i class="mark" aria-hidden="true"></i>STARSHIP</h1>
+      <p>Name one thing. A common answer drops the ship. A rare one climbs.</p>
+      <p class="dim">The air is thick. The booster lets go in orbit. Miss the clock and the engine cuts.</p>
+      <button id="ignite" type="button">Ignition</button>
+    </section>
+    <section id="play" hidden>
+      <div class="gauges">
+        <div class="gauge">
+          <span>Altitude</span>
+          <b id="alt">0 km</b>
+        </div>
+        <div class="gauge" id="regime">
+          <span>Regime</span>
+          <b id="band">Pad</b>
+        </div>
+        <div class="gauge end">
+          <span id="burn">Prompt</span>
+          <b id="clock">20s</b>
+        </div>
+      </div>
+      <div id="prompt" class="prompt"></div>
+      <div id="meter" class="meter" aria-hidden="true"></div>
+      <form id="form">
+        <input id="answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="One answer" aria-label="Answer">
+        <button type="submit">Burn</button>
+      </form>
+      <p id="note" class="note" role="status"></p>
+    </section>
+    <section id="done" hidden>
+      <p class="dim">Engine cutoff</p>
+      <div id="final" class="big"></div>
+      <p id="blurb"></p>
+      <button id="again" type="button">Relaunch</button>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var SECONDS = 20;
+  var TIERS = { 10: "Sink", 40: "Heavy", 80: "Burn", 100: "Kick" };
+  var ATMO = 320;
+  var VW = 33;
+  var CX = 16;
+  var SHIP_H = 26;
+  var BOOST_H = 16;
+  var PASS = [
+    { at: 560, span: 200, side: -1, kind: "moon", rad: 12 },
+    { at: 1100, span: 220, side: 1, kind: "mars", rad: 14 },
+    { at: 1800, span: 260, side: -1, kind: "giant", rad: 20 },
+    { at: 2700, span: 240, side: 1, kind: "ice", rad: 16 }
+  ];
+  var EARTH = [
+    "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+    "....tt....iii..tttttttttt.......",
+    "..ggggggggiii..gggggggggggg.....",
+    "..gggggg......ggggggggggggg.g...",
+    "...gggggg......ggggsssgggggg....",
+    ".....ggg.......ddddddsssgg......",
+    ".....ggg.......ssssss.gg.aa.....",
+    "......aa.......aaaaa......aaa...",
+    ".......aaaaa....aaaa.......aaa..",
+    ".......aaaaa....sss......ssss...",
+    ".......ggg......gg......sgggs...",
+    "........gg......................",
+    "................................",
+    "................................",
+    "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+    "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+  ];
+  var BIOME = {
+    ".": [32, 118, 186],
+    "i": [232, 240, 246],
+    "g": [62, 122, 62],
+    "a": [36, 104, 52],
+    "d": [196, 176, 112],
+    "s": [150, 148, 78],
+    "t": [168, 186, 176]
+  };
+
+  function norm(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+
+  function bank(rows) {
+    var out = {};
+    rows.forEach(function (row) {
+      var pts = row[0];
+      row[1].forEach(function (word) { out[norm(word)] = pts; });
+    });
+    return out;
+  }
+
+  var decks = [
+    ["Name a pizza topping", bank([[10, ["pepperoni", "cheese", "sausage", "mushroom", "mushrooms", "onion", "onions", "pepper", "peppers", "bell pepper", "olive", "olives", "bacon", "ham", "pineapple", "chicken", "tomato", "mozzarella"]], [40, ["jalapeno", "spinach", "feta", "garlic", "anchovy", "anchovies", "basil", "ricotta", "salami", "meatball", "artichoke", "pesto", "banana pepper"]], [80, ["fig", "prosciutto", "gorgonzola", "arugula", "clam", "clams", "eggplant", "soppressata", "nduja", "truffle", "goat cheese"]], [100, ["bottarga", "lardo", "guanciale", "squash blossom", "uni", "burrata", "mortadella", "speck"]]])],
+    ["Name a board game", bank([[10, ["monopoly", "chess", "checkers", "sorry", "clue", "cluedo", "scrabble", "the game of life", "game of life", "candy land", "candyland", "connect four", "connect 4", "uno", "battleship", "risk", "jenga", "twister"]], [40, ["catan", "settlers of catan", "ticket to ride", "pandemic", "carcassonne", "azul", "splendor", "codenames", "dominion", "sequence", "stratego", "backgammon", "yahtzee"]], [80, ["brass", "concordia", "terraforming mars", "wingspan", "root", "gaia project", "twilight imperium", "agricola", "spirit island", "scythe", "patchwork", "hanabi", "seven wonders"]], [100, ["food chain magnate", "twilight struggle", "mage knight", "indonesia", "antiquity", "container", "roads and boats", "1830"]]])],
+    ["Name a kitchen tool", bank([[10, ["knife", "spoon", "fork", "spatula", "whisk", "ladle", "tongs", "peeler", "grater", "cutting board", "pot", "pan", "colander", "rolling pin", "can opener"]], [40, ["zester", "mortar", "pestle", "mortar and pestle", "mandoline", "thermometer", "scale", "sieve", "ricer", "shears", "bench scraper", "dutch oven"]], [80, ["chinois", "mezzaluna", "tamis", "tagine", "tajine", "comal", "banneton", "wok", "spider strainer"]], [100, ["spurtle", "suribachi", "makisu", "donabe", "salamander"]]])],
+    ["Name a tree", bank([[10, ["oak", "pine", "maple", "birch", "palm", "willow", "cedar", "elm", "apple", "cherry", "spruce", "fir", "redwood"]], [40, ["aspen", "cypress", "magnolia", "dogwood", "sequoia", "baobab", "banyan", "juniper", "hemlock", "hickory", "sycamore", "poplar", "walnut"]], [80, ["ginkgo", "kauri", "yew", "larch", "alder", "hornbeam", "pawpaw", "jacaranda", "acacia", "olive"]], [100, ["dawn redwood", "wollemi", "monkey puzzle", "bristlecone", "dragon blood", "ombu"]]])],
+    ["Name a candy", bank([[10, ["chocolate", "gummy bear", "gummy bears", "lollipop", "skittles", "m&m", "m and m", "twix", "snickers", "kit kat", "kitkat", "starburst", "licorice", "caramel", "candy corn"]], [40, ["toffee", "taffy", "nougat", "praline", "jelly bean", "peanut brittle", "marshmallow", "fudge", "butterscotch", "sour patch", "twizzlers"]], [80, ["halva", "pocky", "mochi", "lokum", "turkish delight", "marzipan", "rock candy", "panforte"]], [100, ["kompeito", "konpeito", "nonpareil", "pulparindo", "mazapan", "wagashi", "sugar plum"]]])],
+    ["Name a musical instrument", bank([[10, ["piano", "guitar", "violin", "drums", "drum", "flute", "trumpet", "saxophone", "sax", "clarinet", "cello", "harp", "trombone", "ukulele"]], [40, ["banjo", "accordion", "harmonica", "oboe", "bassoon", "tuba", "xylophone", "organ", "mandolin", "recorder", "french horn", "viola"]], [80, ["sitar", "koto", "theremin", "bagpipe", "bagpipes", "dulcimer", "harpsichord", "ocarina", "balalaika", "didgeridoo", "erhu", "shamisen", "kalimba"]], [100, ["hurdy gurdy", "nyckelharpa", "oud", "kora", "shakuhachi", "crumhorn", "serpent", "glass armonica", "gayageum", "bandoneon"]]])],
+    ["Name a sport", bank([[10, ["soccer", "basketball", "baseball", "football", "tennis", "golf", "hockey", "volleyball", "swimming", "running", "boxing", "wrestling"]], [40, ["rugby", "cricket", "badminton", "lacrosse", "skiing", "surfing", "skateboarding", "bowling", "fencing", "rowing", "gymnastics", "cycling"]], [80, ["curling", "polo", "archery", "handball", "squash", "water polo", "biathlon", "luge", "bobsled", "jai alai", "hurling"]], [100, ["sepak takraw", "kabaddi", "pelota", "korfball", "bandy", "camogie", "shinty", "underwater hockey"]]])],
+    ["Name a sandwich", bank([[10, ["ham", "turkey", "grilled cheese", "blt", "pbj", "peanut butter", "peanut butter and jelly", "tuna", "club", "burger", "hamburger", "hot dog", "roast beef"]], [40, ["reuben", "cuban", "meatball", "cheesesteak", "banh mi", "po boy", "panini", "muffuletta", "falafel", "gyro"]], [80, ["croque monsieur", "monte cristo", "cemita", "torta", "choripan", "bocadillo", "porchetta", "lobster roll"]], [100, ["francesinha", "barros luco", "chivito", "bifana", "pambazo", "katsu sando"]]])],
+    ["Name a hat", bank([[10, ["baseball cap", "cap", "beanie", "cowboy hat", "sun hat", "bucket hat", "top hat", "beret", "visor"]], [40, ["fedora", "bowler", "sombrero", "fez", "turban", "bonnet", "newsboy", "cloche", "panama", "trilby"]], [80, ["deerstalker", "boater", "ushanka", "kufi", "homburg", "porkpie", "toque"]], [100, ["phrygian", "zucchetto", "papakha", "akubra", "galero", "shako", "bicorne", "chullo", "pakol"]]])],
+    ["Name a bird", bank([[10, ["robin", "eagle", "crow", "pigeon", "sparrow", "duck", "chicken", "owl", "parrot", "penguin", "flamingo", "swan", "blue jay", "cardinal"]], [40, ["heron", "pelican", "falcon", "hawk", "woodpecker", "hummingbird", "peacock", "toucan", "ostrich", "emu", "crane", "goose"]], [80, ["puffin", "kiwi", "albatross", "cassowary", "shoebill", "quetzal", "ibis", "kookaburra", "lyrebird", "hoopoe"]], [100, ["kakapo", "oilbird", "potoo", "frogmouth", "hoatzin", "kea", "takahe", "dodo"]]])],
+    ["Name a cheese", bank([[10, ["cheddar", "mozzarella", "swiss", "american", "parmesan", "provolone", "pepper jack", "gouda", "brie", "feta", "blue cheese", "cream cheese"]], [40, ["gruyere", "manchego", "goat cheese", "ricotta", "camembert", "colby", "muenster", "havarti", "pecorino", "asiago", "halloumi"]], [80, ["stilton", "roquefort", "comte", "taleggio", "burrata", "raclette", "emmental", "fontina", "mimolette"]], [100, ["vacherin", "epoisses", "casu marzu", "stinking bishop", "cabrales", "oscypek", "tete de moine"]]])],
+    ["Name a dance", bank([[10, ["ballet", "salsa", "waltz", "hip hop", "breakdance", "tango", "line dance", "swing", "tap", "square dance"]], [40, ["foxtrot", "rumba", "samba", "cha cha", "merengue", "flamenco", "polka", "jitterbug", "disco"]], [80, ["bachata", "kizomba", "lindy hop", "charleston", "bolero", "paso doble", "zouk", "bhangra"]], [100, ["tinikling", "dabke", "kalbelia", "butoh", "schuhplattler", "odissi", "malambo"]]])],
+    ["Name a vegetable", bank([[10, ["carrot", "broccoli", "corn", "potato", "tomato", "lettuce", "onion", "cucumber", "pepper", "spinach", "peas", "celery", "green beans"]], [40, ["zucchini", "eggplant", "cauliflower", "asparagus", "cabbage", "kale", "beet", "radish", "squash", "mushroom", "brussels sprouts"]], [80, ["kohlrabi", "fennel", "leek", "okra", "turnip", "parsnip", "rutabaga", "chard", "jicama", "bok choy"]], [100, ["romanesco", "salsify", "cardoon", "celeriac", "fiddlehead", "samphire", "ramps", "lotus root", "sunchoke"]]])],
+    ["Name a river", bank([[10, ["nile", "amazon", "mississippi", "thames", "yangtze", "ganges", "danube", "rhine", "colorado", "hudson"]], [40, ["seine", "volga", "mekong", "congo", "niger", "tigris", "euphrates", "yukon", "rio grande", "potomac", "loire"]], [80, ["zambezi", "murray", "amur", "lena", "irrawaddy", "brahmaputra", "orinoco", "parana", "indus"]], [100, ["salween", "okavango", "limpopo", "sepik", "vaal", "skeena", "ubangi"]]])]
+  ];
+
+  var sky = document.getElementById("sky");
+  var ctx = sky.getContext("2d");
+  var buf = document.createElement("canvas");
+  var bx = buf.getContext("2d");
+  var startEl = document.getElementById("start");
+  var playEl = document.getElementById("play");
+  var doneEl = document.getElementById("done");
+  var altEl = document.getElementById("alt");
+  var burnEl = document.getElementById("burn");
+  var bandEl = document.getElementById("band");
+  var promptEl = document.getElementById("prompt");
+  var meterEl = document.getElementById("meter");
+  var clockEl = document.getElementById("clock");
+  var regimeEl = document.getElementById("regime");
+  var form = document.getElementById("form");
+  var input = document.getElementById("answer");
+  var note = document.getElementById("note");
+  var stars = [];
+  var queue = [];
+  var current = null;
+  var lastPrompt = "";
+  var burns = 0;
+  var alt = 0;
+  var shown = 0;
+  var kick = 0;
+  var hover = 0;
+  var separated = false;
+  var boostX = 0;
+  var boostY = 0;
+  var sepAge = 0;
+  var mode = "start";
+  var locked = false;
+  var startedAt = 0;
+  var left = SECONDS;
+  var frame = 0;
+
+  for (var i = 0; i < 110; i++) {
+    stars.push({
+      x: Math.random(),
+      y: Math.random(),
+      z: 0.35 + Math.random() * 0.65,
+      c: Math.random() < 0.12 ? "#f0d7a2" : "#c9d4e4"
+    });
+  }
+  for (var t = 0; t < 16; t++) {
+    var cell = document.createElement("i");
+    meterEl.appendChild(cell);
+  }
+
+  function resize() {
+    sky.width = window.innerWidth;
+    sky.height = window.innerHeight;
+    var scale = Math.max(3, Math.min(5, Math.floor(Math.min(sky.width / 200, sky.height / 140))));
+    buf.width = Math.max(120, Math.floor(sky.width / scale));
+    buf.height = Math.max(90, Math.floor(sky.height / scale));
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i];
+      list[i] = list[j];
+      list[j] = tmp;
+    }
+    return list;
+  }
+
+  function nextDeck() {
+    if (!queue.length) {
+      queue = shuffle(decks.slice());
+      if (queue.length > 1 && queue[0][0] === lastPrompt) queue.push(queue.shift());
+    }
+    current = queue.shift();
+    lastPrompt = current[0];
+  }
+
+  function lookup(raw) {
+    var key = norm(raw);
+    if (!key || !current) return null;
+    var deck = current[1];
+    if (deck[key] != null) return deck[key];
+    if (key.endsWith("es") && deck[key.slice(0, -2)] != null) return deck[key.slice(0, -2)];
+    if (key.endsWith("s") && deck[key.slice(0, -1)] != null) return deck[key.slice(0, -1)];
+    return null;
+  }
+
+  function band(km) {
+    if (km < 8) return "Pad";
+    if (km < 40) return "Weather";
+    if (km < ATMO) return "Atmosphere";
+    if (km < 900) return "Low orbit";
+    if (km < 2200) return "High orbit";
+    return "Outbound";
+  }
+
+  function show(which) {
+    mode = which;
+    startEl.hidden = which !== "start";
+    playEl.hidden = which !== "play";
+    doneEl.hidden = which !== "done";
+  }
+
+  function paintHud() {
+    var km = Math.round(shown);
+    var regime = band(km);
+    altEl.textContent = km + " km";
+    bandEl.textContent = regime;
+    regimeEl.dataset.regime = regime;
+    clockEl.textContent = Math.max(0, Math.ceil(left)) + "s";
+    var cells = meterEl.children;
+    var lit = Math.round((left / SECONDS) * cells.length);
+    for (var i = 0; i < cells.length; i++) cells[i].className = i < lit ? "on" : "";
+  }
+
+  function cutoff() {
+    locked = true;
+    input.disabled = true;
+    note.className = "note bad";
+    note.textContent = "Engine cutoff.";
+    setTimeout(function () {
+      document.getElementById("final").textContent = Math.round(alt) + " km";
+      document.getElementById("blurb").textContent = burns
+        ? burns + (burns === 1 ? " burn." : " burns.") + " " + band(alt) + "."
+        : "Still on the pad.";
+      show("done");
+      document.getElementById("again").focus();
+    }, 650);
+  }
+
+  function begin() {
+    locked = false;
+    left = SECONDS;
+    startedAt = performance.now();
+    nextDeck();
+    note.textContent = "";
+    note.className = "note";
+    input.disabled = false;
+    input.value = "";
+    promptEl.textContent = current[0];
+    burnEl.textContent = "Prompt " + (burns + 1);
+    paintHud();
+    show("play");
+    input.focus();
+  }
+
+  function launch() {
+    alt = 0;
+    shown = 0;
+    kick = 0;
+    hover = 0;
+    burns = 0;
+    separated = false;
+    sepAge = 0;
+    queue = [];
+    lastPrompt = "";
+    begin();
+  }
+
+  document.getElementById("ignite").addEventListener("click", launch);
+  document.getElementById("again").addEventListener("click", launch);
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (locked || mode !== "play") return;
+    var pts = lookup(input.value);
+    if (pts == null) {
+      note.className = "note bad";
+      note.textContent = input.value.trim() ? "Not in the log." : "Type something first.";
+      input.focus();
+      input.select();
+      return;
+    }
+    locked = true;
+    burns += 1;
+    if (pts <= 40) {
+      var loss = pts === 10 ? 36 : 14;
+      var next = Math.max(0, alt - loss);
+      var delta = alt - next;
+      alt = next;
+      kick -= pts === 10 ? 26 : 14;
+      note.className = "note bad";
+      note.textContent = TIERS[pts] + (delta ? ". -" + delta + " km." : ". Held the pad.");
+    } else {
+      var gain = pts;
+      var thick = false;
+      if (alt < ATMO) {
+        var factor = 0.42 + 0.38 * (alt / ATMO);
+        gain = Math.max(16, Math.round(pts * factor));
+        thick = gain < pts;
+      }
+      alt += gain;
+      kick += 5 + gain * 0.22;
+      note.className = "note good";
+      note.textContent = TIERS[pts] + ". +" + gain + " km." + (thick ? " Thick air." : "");
+    }
+    input.disabled = true;
+    setTimeout(begin, 780);
+  });
+
+  function dot(x, y, color) {
+    bx.fillStyle = color;
+    bx.fillRect(x, y, 1, 1);
+  }
+
+  function steelTone(dx, half) {
+    if (dx === -half) return "#f7f4ee";
+    if (dx === -half + 1) return "#e2e8ee";
+    if (dx >= half) return "#3e444c";
+    if (dx < -1) return "#c4ced8";
+    if (dx < 2) return "#96a0ac";
+    return "#606872";
+  }
+
+  function tileTone(row, dx) {
+    var local = dx - 2;
+    if (local % 3 === 2 || row % 3 === 2) return "#08070a";
+    return ((Math.floor(local / 3) + Math.floor(row / 3)) % 2) ? "#161418" : "#221e26";
+  }
+
+  function swept(ox, oy, y0, rows) {
+    var body = 7;
+    for (var i = 0; i < rows.length; i++) {
+      var pat = rows[i];
+      for (var k = 0; k < pat.length; k++) {
+        if (pat.charAt(k) === " ") continue;
+        var dx = body + k;
+        var y = oy + y0 + i;
+        var color = i === 0 ? "#d6dae0" : (k === pat.length - 1 ? "#060508" : ((i + k) % 3 === 0 ? "#201e24" : "#121016"));
+        dot(ox + CX + dx, y, color);
+        dot(ox + CX - dx, y, color);
+      }
+    }
+  }
+
+  function paintShip(ox, oy) {
+    var halves = [0, 1, 1, 2, 3, 4, 5, 6, 7, 7];
+    var row, dx, half, color;
+    for (row = 0; row < SHIP_H; row++) {
+      half = row < halves.length ? halves[row] : 7;
+      for (dx = -half; dx <= half; dx++) {
+        if (row >= SHIP_H - 2) color = dx === -half ? "#d6be96" : (dx > 1 ? "#6e5840" : "#b09470");
+        else if (dx >= 2 && row >= 8) color = tileTone(row, dx);
+        else color = steelTone(dx, half);
+        dot(ox + CX + dx, oy + row, color);
+      }
+    }
+    dot(ox + CX, oy, "#fffdf8");
+    for (dx = -6; dx < 2; dx++) dot(ox + CX + dx, oy + 9, "#788088");
+    for (row = 11; row < SHIP_H - 2; row++) dot(ox + CX - 4, oy + row, "#586068");
+    dot(ox + CX - 3, oy + 12, "#1e4660");
+    dot(ox + CX - 2, oy + 12, "#aadcea");
+    dot(ox + CX - 3, oy + 13, "#3482a8");
+    dot(ox + CX - 2, oy + 13, "#6eb4ce");
+    swept(ox, oy, 9, ["##", "####", "######", "####", "##"]);
+    swept(ox, oy, 17, ["###", "#####", "#######", "#########", "#######", "#####", "###"]);
+  }
+
+  function paintGrid(ox, oy) {
+    var pat = ["######", "# ## #", "# ## #", "######", "# ## #", "######"];
+    var body = 7;
+    for (var i = 0; i < pat.length; i++) {
+      for (var k = 0; k < pat[i].length; k++) {
+        if (pat[i].charAt(k) !== "#") continue;
+        var edge = i === 0 || k === 0 || k === pat[i].length - 1;
+        var color = edge ? "#bec4cc" : "#4e545e";
+        dot(ox + CX + body + k, oy + 2 + i, color);
+        dot(ox + CX - (body + k), oy + 2 + i, color);
+      }
+    }
+  }
+
+  function paintBell(x, y, wide) {
+    var span = wide ? 2 : 1;
+    var dx;
+    for (dx = -span; dx <= span; dx++) {
+      dot(x + dx, y, dx === 0 ? "#d6a068" : "#ba7a4a");
+      dot(x + dx, y + 1, dx === 0 ? "#8ccef5" : "#1c1816");
+      dot(x + dx, y + 2, dx === 0 ? "#282420" : "#100e0c");
+    }
+  }
+
+  function paintBoost(ox, oy) {
+    var row, dx, half, color;
+    for (row = 0; row < BOOST_H - 3; row++) {
+      half = row < 2 ? 8 : 7;
+      for (dx = -half; dx <= half; dx++) {
+        if (row < 2) color = Math.abs(dx) === half ? "#b4bac2" : (dx % 2 ? "#28262e" : "#18161c");
+        else {
+          color = steelTone(dx, half);
+          if (row % 5 === 4 && dx < 2) color = "#788088";
+          if (dx === -3 && row > 2) color = "#565e68";
+        }
+        dot(ox + CX + dx, oy + row, color);
+      }
+    }
+    paintGrid(ox, oy);
+    var bells = [-9, -6, -3, 0, 3, 6, 9];
+    for (var i = 0; i < bells.length; i++) paintBell(ox + CX + bells[i], oy + BOOST_H - 3, false);
+  }
+
+  function paintShipBells(ox, oy) {
+    paintBell(ox + CX - 5, oy, true);
+    paintBell(ox + CX, oy, false);
+    paintBell(ox + CX + 5, oy, true);
+  }
+
+  function paintFlame(ox, y, bells, tick, extra) {
+    var hot = ["#fff6c8", "#ffd27a", "#f0a03a"];
+    var mid = ["#f0a03a", "#e07030", "#c44e24"];
+    var deep = ["#c44e24", "#a33a1c", "#7a2814"];
+    for (var i = 0; i < bells.length; i++) {
+      var len = 2 + ((tick + i) % 3) + (extra ? 2 : 0);
+      var span = bells.length > 3 ? ((i === 0 || i === bells.length - 1) ? 1 : 0) : (i === 1 ? 0 : 2);
+      for (var dy = 0; dy < len; dy++) {
+        var color = dy === 0 ? hot[tick % 3] : (dy < 3 ? mid[(tick + dy) % 3] : deep[(tick + i) % 3]);
+        bx.fillStyle = color;
+        bx.fillRect(ox + CX + bells[i] - span, y + dy, span * 2 + 1, 1);
+      }
+    }
+  }
+
+  function hash2(a, b) {
+    var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  function vnoise(x, y) {
+    var x0 = Math.floor(x);
+    var y0 = Math.floor(y);
+    var fx = x - x0;
+    var fy = y - y0;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(x0, y0);
+    var b = hash2(x0 + 1, y0);
+    var c = hash2(x0, y0 + 1);
+    var d = hash2(x0 + 1, y0 + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+
+  function biomeAt(lon, lat) {
+    lon = ((lon % 1) + 1) % 1;
+    var col = Math.min(31, Math.floor(lon * 32));
+    var row = Math.min(15, Math.floor((1 - Math.max(-1, Math.min(1, lat))) * 8));
+    return EARTH[row].charAt(col);
+  }
+
+  function earthRgb(lon, lat, ndotl) {
+    var ch = biomeAt(lon, lat);
+    var ocean = ch === ".";
+    var base;
+    if (ocean) {
+      var shelf = false;
+      if (biomeAt(lon + 0.03, lat) !== "." || biomeAt(lon - 0.03, lat) !== "." || biomeAt(lon, lat + 0.08) !== "." || biomeAt(lon, lat - 0.08) !== ".") shelf = true;
+      base = shelf ? [72, 168, 214] : (hash2(lon * 30, lat * 30) < 0.35 ? [16, 70, 140] : BIOME["."].slice());
+    } else {
+      base = BIOME[ch].slice();
+    }
+    var band = Math.abs(Math.sin(lat * 10 + lon * 3));
+    var streak = Math.sin(lon * 52 + lat * 8);
+    if (band > 0.78 && streak > 0.62 && Math.abs(lat) < 0.7 && ndotl > 0.4) {
+      base = streak > 0.86 ? [236, 242, 246] : [206, 216, 224];
+    }
+    if (ndotl < 0.12) {
+      var night = ocean ? [8, 14, 28] : [16, 18, 22];
+      if (!ocean && hash2(lon * 48, lat * 48) > 0.9 && Math.abs(lat) < 0.7) night = [232, 196, 96];
+      var dusk = Math.max(0, ndotl / 0.12);
+      base = [night[0] + (base[0] - night[0]) * dusk, night[1] + (base[1] - night[1]) * dusk, night[2] + (base[2] - night[2]) * dusk];
+    } else {
+      var shade = 0.5 + 0.5 * Math.min(1, ndotl);
+      base = [base[0] * shade, base[1] * shade, base[2] * shade];
+    }
+    return base;
+  }
+
+  function putRgb(data, w, x, y, rgb, alpha) {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= w || y >= buf.height) return;
+    var i = (y * w + x) * 4;
+    var t = alpha == null ? 1 : alpha;
+    data[i] = data[i] * (1 - t) + rgb[0] * t;
+    data[i + 1] = data[i + 1] * (1 - t) + rgb[1] * t;
+    data[i + 2] = data[i + 2] * (1 - t) + rgb[2] * t;
+    data[i + 3] = 255;
+  }
+
+  function horizonRgb(x, depth, w) {
+    var coast = w * (0.4 + 0.09 * Math.sin(depth * 0.085) + 0.045 * Math.sin(depth * 0.19 + 1.2));
+    var rgb;
+    if (x < coast) {
+      var n = vnoise(x * 0.09, depth * 0.11);
+      if (coast - x < 3) rgb = [186, 170, 112];
+      else if (n > 0.66) rgb = [42, 92, 46];
+      else if (n < 0.34) rgb = [154, 140, 86];
+      else rgb = [54, 118, 60];
+    } else if (x - coast < 6) {
+      rgb = [58, 150, 204];
+    } else if (vnoise(x * 0.07, depth * 0.08) < 0.42) {
+      rgb = [12, 62, 128];
+    } else {
+      rgb = [22, 92, 166];
+    }
+    var cloud = vnoise(x * 0.075 + 4.2, depth * 0.09 + 1.7);
+    if (cloud > 0.74 && vnoise(x * 0.025, 8) > 0.42) rgb = cloud > 0.86 ? [238, 244, 248] : [210, 220, 228];
+    if (depth < 4) {
+      var haze = (4 - depth) / 5;
+      rgb = [rgb[0] + (186 - rgb[0]) * haze, rgb[1] + (220 - rgb[1]) * haze, rgb[2] + (242 - rgb[2]) * haze];
+    }
+    return rgb;
+  }
+
+  function paintHorizon(data, w, horizon, radius, haze) {
+    var h = buf.height;
+    var cx = Math.floor(w / 2);
+    var cy = horizon + radius;
+    var glow = Math.max(3, haze || 3);
+    var y0 = Math.max(0, Math.floor(horizon) - glow);
+    for (var y = y0; y < h; y++) {
+      var dy = y - cy;
+      var reach = (radius + glow) * (radius + glow) - dy * dy;
+      if (reach <= 0) continue;
+      var half = Math.sqrt(reach);
+      var x0 = Math.max(0, Math.floor(cx - half));
+      var x1 = Math.min(w - 1, Math.ceil(cx + half));
+      for (var x = x0; x <= x1; x++) {
+        var dx = x - cx;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > radius + glow) continue;
+        if (dist > radius) {
+          putRgb(data, w, x, y, [116, 188, 232], 1 - (dist - radius) / glow);
+        } else {
+          putRgb(data, w, x, y, horizonRgb(x, Math.max(0, y - horizon), w), 1);
+        }
+      }
+    }
+  }
+
+  function paintGlobe(data, w, cx, cy, radius, spin) {
+    var r = Math.max(2, Math.round(radius));
+    var y0 = Math.max(-r - 2, Math.floor(-cy));
+    var y1 = Math.min(r + 2, buf.height - 1 - Math.floor(cy));
+    for (var y = y0; y <= y1; y++) {
+      var half = Math.sqrt(Math.max(0, (r + 2) * (r + 2) - y * y));
+      var x0 = Math.max(-half, Math.floor(-cx));
+      var x1 = Math.min(half, w - 1 - Math.floor(cx));
+      for (var x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+        var d2 = x * x + y * y;
+        if (d2 > (r + 2) * (r + 2)) continue;
+        if (d2 > r * r) {
+          var dist = Math.sqrt(d2);
+          putRgb(data, w, cx + x, cy + y, [120, 186, 230], Math.max(0, 1 - (dist - r) / 2.2));
+          continue;
+        }
+        var nx = x / r;
+        var ny = -y / r;
+        var nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        var lat = Math.max(-1, Math.min(1, ny * 0.5 + 0.18));
+        var lon = (Math.atan2(nx, nz) / (Math.PI * 2) + 0.5 + spin) % 1;
+        var rgb = earthRgb(lon, lat, nx * 0.35 + lat * 0.22 + nz * 0.91);
+        if (d2 > (r - 1.5) * (r - 1.5)) {
+          rgb = [rgb[0] * 0.65 + 150 * 0.35, rgb[1] * 0.65 + 206 * 0.35, rgb[2] * 0.65 + 240 * 0.35];
+        }
+        putRgb(data, w, cx + x, cy + y, rgb, 1);
+      }
+    }
+  }
+
+  function paintPad(ground, stand, stackH) {
+    var shipX = Math.floor(buf.width / 2 - VW / 2);
+    var top = Math.floor(stand - stackH - 1);
+    var towerX = shipX + CX + 10;
+    var foot = Math.floor(ground);
+    var mast = Math.max(0, foot - top);
+    bx.fillStyle = "#c5ced6";
+    bx.fillRect(towerX, top, 2, mast);
+    bx.fillStyle = "#7c868f";
+    bx.fillRect(towerX + 2, top, 1, mast);
+    bx.fillStyle = "#9aa3ae";
+    bx.fillRect(towerX - 5, top + 14, 5, 1);
+    bx.fillRect(towerX - 6, top + 28, 6, 1);
+    bx.fillRect(towerX - 4, top + 20, 4, 2);
+    bx.fillStyle = frame % 24 < 12 ? "#e7a23a" : "#7a5420";
+    bx.fillRect(towerX, top, 2, 1);
+    var standX = shipX + CX - 7;
+    var leg = Math.max(2, foot - Math.floor(stand));
+    bx.fillStyle = "#6a5c4c";
+    bx.fillRect(standX, Math.floor(stand), 15, 2);
+    bx.fillStyle = "#3a342e";
+    bx.fillRect(standX + 1, Math.floor(stand) + 2, 2, leg);
+    bx.fillRect(standX + 12, Math.floor(stand) + 2, 2, leg);
+  }
+
+  function fillDot(cx, cy, r, color) {
+    var rad = Math.max(1, Math.round(r));
+    bx.fillStyle = color;
+    for (var y = -rad; y <= rad; y++) {
+      var span = Math.floor(Math.sqrt(rad * rad - y * y));
+      bx.fillRect(Math.round(cx) - span, Math.round(cy) + y, span * 2 + 1, 1);
+    }
+  }
+
+  function paintPass(kind, cx, cy, r) {
+    var y, x, span, band, nx, ny, d2;
+    if (kind === "giant" || kind === "ice") {
+      bx.fillStyle = kind === "giant" ? "#e7c98a" : "#d5eef2";
+      for (y = -2; y <= 2; y++) {
+        span = Math.floor(r * 1.85);
+        if (Math.abs(y) === 2) span = Math.floor(r * 1.35);
+        bx.fillRect(Math.round(cx) - span, Math.round(cy) + y, span * 2 + 1, 1);
+      }
+    }
+    for (y = -r; y <= r; y++) {
+      span = Math.floor(Math.sqrt(r * r - y * y));
+      for (x = -span; x <= span; x++) {
+        d2 = x * x + y * y;
+        nx = x / r;
+        ny = -y / r;
+        if (kind === "moon") {
+          band = 150 + Math.floor((nx * 0.35 + 0.65) * 70);
+          bx.fillStyle = "rgb(" + band + "," + (band + 4) + "," + (band + 10) + ")";
+          if ((x + 3) * (x + 3) + (y - 2) * (y - 2) < 6 || (x - 4) * (x - 4) + (y + 3) * (y + 3) < 4) bx.fillStyle = "#6e767e";
+        } else if (kind === "mars") {
+          bx.fillStyle = ny > 0.72 ? "#f2efe8" : (nx > 0.15 && ny < 0.2 ? "#8a3a28" : "#c4623a");
+          if (d2 > (r - 1) * (r - 1)) bx.fillStyle = "#e7b199";
+        } else if (kind === "giant") {
+          bx.fillStyle = ny > 0.45 ? "#f4e6c4" : ny > 0.1 ? "#e09a4e" : ny > -0.25 ? "#f7f1dc" : "#c56b32";
+        } else {
+          bx.fillStyle = ny > 0.35 ? "#f4fffe" : ny > -0.15 ? "#7ebec8" : "#d7f3f6";
+        }
+        bx.fillRect(Math.round(cx) + x, Math.round(cy) + y, 1, 1);
+      }
+    }
+  }
+
+  function drawPassers(w, h) {
+    var shipLeft = Math.floor(w / 2 - VW / 2);
+    var shipRight = shipLeft + VW;
+    for (var i = 0; i < PASS.length; i++) {
+      var body = PASS[i];
+      var u = (shown - body.at) / body.span;
+      if (u < -0.05 || u > 1.05) continue;
+      var rad = body.rad;
+      var reach = body.kind === "giant" || body.kind === "ice" ? Math.ceil(rad * 1.9) : rad;
+      var cx = body.side < 0 ? reach + 4 : w - 1 - (reach + 4);
+      if (body.side < 0 && cx + reach > shipLeft - 4) cx = shipLeft - reach - 4;
+      if (body.side > 0 && cx - reach < shipRight + 4) cx = shipRight + reach + 4;
+      var cy = Math.round(-rad + u * (h + rad * 2));
+      paintPass(body.kind, cx, cy, rad);
+    }
+  }
+
+  function draw() {
+    frame++;
+    if (mode === "play" && !locked) {
+      left = Math.max(0, SECONDS - (performance.now() - startedAt) / 1000);
+      if (left <= 0) cutoff();
+      paintHud();
+    } else if (mode === "play") {
+      paintHud();
+    }
+    var goal = mode === "start" ? 0 : 1;
+    hover += (goal - hover) * 0.06;
+    shown += (alt - shown) * 0.045;
+    if (Math.abs(alt - shown) < 0.05) shown = alt;
+    kick *= kick < 0 ? 0.95 : 0.9;
+    if (Math.abs(kick) < 0.2) kick = 0;
+
+    var w = buf.width;
+    var h = buf.height;
+    bx.fillStyle = shown < 70 ? "#10263d" : shown < ATMO ? "#0c1c30" : "#07090f";
+    bx.fillRect(0, 0, w, h);
+    var minZ = shown < 90 ? 0.84 : shown < ATMO ? 0.4 : 0;
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (s.z < minZ) continue;
+      var y = (s.y * h + shown * s.z * 0.55) % h;
+      bx.fillStyle = s.c;
+      bx.fillRect(Math.floor(s.x * w), Math.floor(y), 1, 1);
+    }
+
+    var short = Math.min(w, h);
+    var atmoT = Math.min(1, shown / ATMO);
+    var highT = Math.min(1, Math.max(0, (shown - ATMO) / 1800));
+    var horizon = h * (0.42 + 0.20 * atmoT + 0.10 * highT);
+    var earthR = Math.floor(short * (3.4 - 1.15 * atmoT - 0.7 * highT));
+    var plate = bx.getImageData(0, 0, w, h);
+    if (shown < 2200) {
+      paintHorizon(plate.data, w, horizon, earthR, shown < ATMO ? 9 : 5);
+    } else {
+      var far = Math.min(1, (shown - 2200) / 8000);
+      var rad = short * (1.55 - far * 0.35);
+      var limb = h * (0.72 + far * 0.06);
+      paintGlobe(plate.data, w, w / 2, limb + rad, rad, frame * 0.00035);
+    }
+    bx.putImageData(plate, 0, 0);
+
+    var stackH = SHIP_H + BOOST_H;
+    var shipW = VW;
+    var padBase = Math.floor(horizon) - 4;
+    var highTop = Math.floor(h * 0.06);
+    var climb = 1 - Math.exp(-shown / 480);
+    var shipY = Math.floor(padBase - stackH + (highTop - (padBase - stackH)) * Math.min(1, hover * 0.1 + climb) - kick);
+    if (shipY < 2) shipY = 2;
+    if (shipY > Math.floor(h * 0.70)) shipY = Math.floor(h * 0.70);
+    var shipX = Math.floor(w / 2 - shipW / 2);
+    if (!separated && shown >= ATMO && mode !== "start") {
+      separated = true;
+      sepAge = 0;
+      boostX = shipX + 3;
+      boostY = shipY + SHIP_H + 2;
+    }
+    if (!separated && shown < ATMO && horizon < h + 8) paintPad(horizon, padBase, stackH);
+    var tick = Math.floor(frame / 4);
+    var thrusting = mode !== "done" && hover > 0.15 && kick >= -0.4;
+    if (!separated) {
+      if (thrusting) paintFlame(shipX, shipY + stackH, [-9, -6, -3, 0, 3, 6, 9], tick, kick > 10);
+      paintBoost(shipX, shipY + SHIP_H);
+    }
+    paintShip(shipX, shipY);
+    if (separated) {
+      if (thrusting) paintFlame(shipX, shipY + SHIP_H + 3, [-5, 0, 5], tick, kick > 10);
+      paintShipBells(shipX, shipY + SHIP_H);
+      sepAge++;
+      boostY += 1.15 + Math.min(2.6, sepAge * 0.05);
+      boostX += 0.85;
+      if (boostY < h + 8 && boostX < w + 8) {
+        if (sepAge < 48 && mode !== "done") paintFlame(Math.round(boostX), Math.round(boostY) + BOOST_H, [-9, -6, -3, 0, 3, 6, 9], tick, false);
+        paintBoost(Math.round(boostX), Math.round(boostY));
+      }
+    }
+    if (shown > ATMO - 40) drawPassers(w, h);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#07090f";
+    ctx.fillRect(0, 0, sky.width, sky.height);
+    ctx.drawImage(buf, 0, 0, sky.width, sky.height);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>

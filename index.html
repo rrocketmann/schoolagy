@@ -961,16 +961,71 @@ gtag('config', 'G-C7MHSFPRSE');
     activeIframe.style.top = Math.max(0, (ah - lh * scale) / 2) + 'px';
   }
   window.addEventListener('resize', function() { if (ov.classList.contains('show')) fitFrame(); });
+  function isGeo() {
+    return String(activeHref).indexOf('geo-dash/') !== -1;
+  }
+  function supportsKeyLock() {
+    return !!(navigator.keyboard && navigator.keyboard.lock);
+  }
+  // Native fullscreen uses Escape to leave. Geometry Dash uses that key to
+  // return to the level selector. Lock it so the key reaches the game.
+  // Holding Escape still leaves fullscreen.
+  function lockGameEscape() {
+    if (!isGeo() || !supportsKeyLock() || !nativeFsEl()) return;
+    try {
+      var p = navigator.keyboard.lock(['Escape']);
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
+  function unlockGameEscape() {
+    try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
+  }
+  function focusGame() {
+    if (!activeIframe) return;
+    try {
+      var w = activeIframe.contentWindow;
+      if (!w) return;
+      w.focus();
+      if (isGeo()) w.postMessage('gd-focus', location.origin);
+    } catch (e) {}
+  }
+  function forwardEscape(type) {
+    if (!activeIframe) return;
+    try {
+      var w = activeIframe.contentWindow;
+      if (!w) return;
+      w.dispatchEvent(new w.KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    } catch (e) {}
+  }
+  function requestNativeFs(el, lockKeys) {
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    function plain() {
+      try {
+        var p = req.call(el);
+        if (p && p.catch) p.catch(function(){});
+      } catch (e) {}
+    }
+    if (!lockKeys) { plain(); return; }
+    try {
+      var p = req.call(el, { keyboardLock: 'browser' });
+      if (p && p.then) p.then(function(){}, plain);
+      else plain();
+    } catch (e) {
+      plain();
+    }
+  }
   function enterFs() {
     ov.classList.add('sg-fs');
-    var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
-    if (req) try { var p = req.call(wrap); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+    if (!isGeo() || supportsKeyLock()) requestNativeFs(wrap, isGeo());
     syncFsBtn();
     fitFrame();
+    focusGame();
   }
   function exitFs() {
     nativeOn = false;
     ov.classList.remove('sg-fs');
+    unlockGameEscape();
     if (nativeFsEl()) {
       var ex = document.exitFullscreen || document.webkitExitFullscreen;
       if (ex) try { var p = ex.call(document); if (p && p.catch) p.catch(function(){}); } catch (e) {}
@@ -1024,15 +1079,43 @@ gtag('config', 'G-C7MHSFPRSE');
   closeBtn.onclick = function(e) { e.stopPropagation(); closeGame(); };
   document.addEventListener('fullscreenchange', function() {
     var el = nativeFsEl();
-    if (el === wrap) { nativeOn = true; ov.classList.add('sg-fs'); }
-    else if (!el && nativeOn) { nativeOn = false; ov.classList.remove('sg-fs'); }
+    if (el === wrap || el === activeIframe) {
+      nativeOn = true;
+      ov.classList.add('sg-fs');
+      lockGameEscape();
+      focusGame();
+    } else if (!el && nativeOn) {
+      nativeOn = false;
+      ov.classList.remove('sg-fs');
+      unlockGameEscape();
+    }
     syncFsBtn();
     fitFrame();
   });
+  var escapeToGame = false;
   document.addEventListener('keydown', function(e) {
+    escapeToGame = false;
     if (e.key !== 'Escape' || !ov.classList.contains('show')) return;
     if (!termsLayer.hidden) { closeTerms(); return; }
-    if (ov.classList.contains('sg-fs') && !nativeFsEl()) exitFs();
+    var native = nativeFsEl();
+    var keepEscape = isGeo() && (native === wrap || native === activeIframe || ov.classList.contains('sg-fs'));
+    if (keepEscape) {
+      e.preventDefault();
+      var inner = false;
+      try { inner = activeIframe && activeIframe.contentDocument && activeIframe.contentDocument.hasFocus(); } catch (err) {}
+      if (!inner) {
+        escapeToGame = true;
+        forwardEscape('keydown');
+      }
+      return;
+    }
+    if (ov.classList.contains('sg-fs')) exitFs();
+  });
+  document.addEventListener('keyup', function(e) {
+    if (!escapeToGame || e.key !== 'Escape') return;
+    escapeToGame = false;
+    e.preventDefault();
+    forwardEscape('keyup');
   });
   function panicLeave() {
     if (!ov.classList.contains('show')) return;

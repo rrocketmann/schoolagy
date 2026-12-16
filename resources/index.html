@@ -508,9 +508,78 @@ gtag('config', 'G-C7MHSFPRSE');
     e.stopImmediatePropagation();
     panicLeave();
   }, true);
+  function supportsKeyLock() {
+    return !!(navigator.keyboard && navigator.keyboard.lock);
+  }
+  function activeIsGeo() {
+    return !!(sgActiveHref && String(sgActiveHref).indexOf('geo-dash/') !== -1);
+  }
+  function requestNativeFs(el, lockKeys) {
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    function plain() {
+      try {
+        var p = req.call(el);
+        if (p && p.catch) p.catch(function(){});
+      } catch (err) {}
+    }
+    if (!lockKeys) { plain(); return; }
+    try {
+      var p = req.call(el, { keyboardLock: 'browser' });
+      if (p && p.then) p.then(function(){}, plain);
+      else plain();
+    } catch (err) {
+      plain();
+    }
+  }
+  function forwardEscape(type) {
+    var active = sgActiveHref && sgPlayerCache[sgActiveHref];
+    if (!active || !active.iframe || !active.iframe.contentWindow) return;
+    try {
+      var w = active.iframe.contentWindow;
+      w.dispatchEvent(new w.KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    } catch (err) {}
+  }
+  // Native fullscreen consumes Escape. Geometry Dash uses it for the level selector.
+  document.addEventListener('fullscreenchange', function() {
+    var el = document.fullscreenElement || document.webkitFullscreenElement;
+    var kb = navigator.keyboard;
+    var playerFs = el && (el.id === 'sg-sgy-player' || (el.closest && el.closest('#sg-sgy-player')));
+    if (playerFs && activeIsGeo() && kb && kb.lock) {
+      try {
+        var p = kb.lock(['Escape']);
+        if (p && p.catch) p.catch(function(){});
+      } catch (err) {}
+      return;
+    }
+    if (!el && kb && kb.unlock) {
+      try { kb.unlock(); } catch (err) {}
+    }
+  });
+  var escapeToGame = false;
   document.addEventListener('keydown', function(e) {
-    if (e.key !== 'Escape' || !termsLayer || termsLayer.hidden) return;
-    closeTerms();
+    escapeToGame = false;
+    if (e.key !== 'Escape') return;
+    if (termsLayer && !termsLayer.hidden) { closeTerms(); return; }
+    var el = document.fullscreenElement || document.webkitFullscreenElement;
+    var active = sgActiveHref && sgPlayerCache[sgActiveHref];
+    var geo = active && String(sgActiveHref).indexOf('geo-dash/') !== -1;
+    var nativePlayer = el && (el.id === 'sg-sgy-player' || (active && el === active.iframe));
+    var geoFs = geo && active && (nativePlayer || active.wrap.classList.contains('sg-fs'));
+    if (!geoFs) return;
+    e.preventDefault();
+    var inner = false;
+    try { inner = active && active.iframe.contentDocument && active.iframe.contentDocument.hasFocus(); } catch (err) {}
+    if (!inner) {
+      escapeToGame = true;
+      forwardEscape('keydown');
+    }
+  });
+  document.addEventListener('keyup', function(e) {
+    if (!escapeToGame || e.key !== 'Escape') return;
+    escapeToGame = false;
+    e.preventDefault();
+    forwardEscape('keyup');
   });
   window.addEventListener('message', function(e) {
     if (e.origin !== location.origin) return;
@@ -788,8 +857,12 @@ gtag('config', 'G-C7MHSFPRSE');
       else {
         wrap.classList.add('sg-fs');
         fs.textContent = 'Exit fullscreen';
-        var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
-        if (req) try { var p = req.call(wrap); if (p && p.catch) p.catch(function(){}); } catch (err) {}
+        var geo = String(href).indexOf('geo-dash/') !== -1;
+        if (!geo || supportsKeyLock()) requestNativeFs(wrap, geo);
+        try {
+          iframe.contentWindow.focus();
+          if (geo) iframe.contentWindow.postMessage('gd-focus', location.origin);
+        } catch (err) {}
       }
       setTimeout(function(){ fitGameFrame(iframe); }, 50);
     };

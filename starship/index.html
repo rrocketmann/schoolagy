@@ -49,19 +49,25 @@
   .mark {
     display: inline-block;
     width: 1px; height: 1px;
-    margin: 0 22px 10px 3px;
+    margin: 0 16px 2px 2px;
     background: transparent;
     transform: scale(2);
     transform-origin: left bottom;
     box-shadow:
-      4px 0 #f7f4ee,
-      3px 1px #e7edf3, 4px 1px #d6dbe2, 5px 1px #2a272c,
-      2px 2px #d6dbe2, 3px 2px #d6dbe2, 4px 2px #9aa3ae, 5px 2px #1a181c, 6px 2px #1a181c,
-      2px 3px #e7edf3, 3px 3px #7ec8ea, 4px 3px #8e97a3, 5px 3px #1a181c, 6px 3px #1a181c,
-      1px 4px #121014, 2px 4px #d6dbe2, 3px 4px #d6dbe2, 4px 4px #8e97a3, 5px 4px #1a181c, 6px 4px #1a181c, 7px 4px #121014,
-      2px 5px #d6dbe2, 3px 5px #c4a574, 4px 5px #8a7560, 5px 5px #1a181c, 6px 5px #1a181c,
-      1px 6px #121014, 2px 6px #c4a574, 3px 6px #a87858, 4px 6px #8a7560, 5px 6px #c44e24, 6px 6px #c44e24, 7px 6px #121014,
-      3px 7px #f0a03a, 4px 7px #fff4c4, 5px 7px #f0a03a;
+      2px 0 #fffdf8,
+      1px 1px #e7edf3, 2px 1px #9aa3ae, 3px 1px #1a181c,
+      1px 2px #d6dbe2, 2px 2px #8e97a3, 3px 2px #161418,
+      0 3px #e7edf3, 1px 3px #d6dbe2, 2px 3px #6a727c, 3px 3px #121016, 4px 3px #0c0b0e,
+      1px 4px #c5ced6, 2px 4px #7a828c, 3px 4px #1a181c,
+      0 5px #d6dbe2, 1px 5px #b7a078, 2px 5px #6a727c, 3px 5px #161418, 4px 5px #0c0b0e,
+      1px 6px #d0d6de, 2px 6px #8a929c, 3px 6px #1a181c,
+      0 7px #e7edf3, 1px 7px #c5ced6, 2px 7px #7a828c, 3px 7px #121016, 4px 7px #0c0b0e,
+      0 8px #121016, 1px 8px #d6dbe2, 2px 8px #8e97a3, 3px 8px #1a181c, 4px 8px #0c0b0e,
+      1px 9px #b4bac2, 2px 9px #6a727c, 3px 9px #2a262c,
+      0 10px #e7edf3, 1px 10px #d0d6de, 2px 10px #8a929c, 3px 10px #5c646c, 4px 10px #e7edf3,
+      1px 11px #c5ced6, 2px 11px #9aa3ae, 3px 11px #4a5058,
+      1px 12px #6a5e52, 2px 12px #e8a45a, 3px 12px #6a5e52,
+      1px 13px #f0a03a, 2px 13px #fff4c4, 3px 13px #f0a03a;
   }
   p { margin: 0 0 10px; }
   .dim { color: var(--dim); }
@@ -115,6 +121,7 @@
     box-shadow: inset 0 -2px 0 #10161f, inset 0 1px 0 #2a3648;
   }
   .meter i.on { background: var(--amber); box-shadow: inset 0 1px 0 #f6d48a, inset 0 -2px 0 #a86b16; }
+  .meter i.on.warn { background: #e07a68; box-shadow: inset 0 1px 0 #f0b0a4, inset 0 -2px 0 #8a3a30; }
   form { display: flex; gap: 8px; }
   input {
     flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink);
@@ -141,7 +148,7 @@
       <p class="kicker">Flight log</p>
       <h1><i class="mark" aria-hidden="true"></i>STARSHIP</h1>
       <p>Name one thing. A common answer drops the ship. A rare one climbs.</p>
-      <p class="dim">The air is thick. The booster lets go in orbit. Miss the clock and the engine cuts.</p>
+      <p class="dim">The air is thick. The booster lets go in orbit. Only eight common answers in a row bring the stack down.</p>
       <button id="ignite" type="button">Ignition</button>
     </section>
     <section id="play" hidden>
@@ -155,8 +162,8 @@
           <b id="band">Pad</b>
         </div>
         <div class="gauge end">
-          <span id="burn">Prompt</span>
-          <b id="clock">20s</b>
+          <span id="burn">Hull</span>
+          <b id="clock">8 left</b>
         </div>
       </div>
       <div id="prompt" class="prompt"></div>
@@ -168,7 +175,7 @@
       <p id="note" class="note" role="status"></p>
     </section>
     <section id="done" hidden>
-      <p class="dim">Engine cutoff</p>
+      <p class="dim">Stack lost</p>
       <div id="final" class="big"></div>
       <p id="blurb"></p>
       <button id="again" type="button">Relaunch</button>
@@ -177,13 +184,16 @@
 </div>
 <script>
 (function () {
-  var SECONDS = 20;
+  var DOOM = 8;
   var TIERS = { 10: "Sink", 40: "Heavy", 80: "Burn", 100: "Kick" };
   var ATMO = 320;
-  var VW = 33;
-  var CX = 16;
+  var BODY = 2;
+  var VW = 19;
+  var CX = 9;
   var SHIP_H = 26;
-  var BOOST_H = 16;
+  var BOOST_H = 32;
+  var BOOST_BELLS = [-2, -1, 0, 1, 2];
+  var SHIP_BELLS = [-2, 0, 2];
   var PASS = [
     { at: 560, span: 200, side: -1, kind: "moon", rad: 12 },
     { at: 1100, span: 220, side: 1, kind: "mars", rad: 14 },
@@ -223,6 +233,7 @@
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/['’]/g, "")
       .replace(/&/g, " and ")
       .replace(/[^a-z0-9]+/g, " ")
       .trim()
@@ -238,21 +249,346 @@
     return out;
   }
 
+  function ask(name, common, mid, uncommon, rare) {
+    return [name, bank([[10, common], [40, mid], [80, uncommon], [100, rare]])];
+  }
+
   var decks = [
-    ["Name a pizza topping", bank([[10, ["pepperoni", "cheese", "sausage", "mushroom", "mushrooms", "onion", "onions", "pepper", "peppers", "bell pepper", "olive", "olives", "bacon", "ham", "pineapple", "chicken", "tomato", "mozzarella"]], [40, ["jalapeno", "spinach", "feta", "garlic", "anchovy", "anchovies", "basil", "ricotta", "salami", "meatball", "artichoke", "pesto", "banana pepper"]], [80, ["fig", "prosciutto", "gorgonzola", "arugula", "clam", "clams", "eggplant", "soppressata", "nduja", "truffle", "goat cheese"]], [100, ["bottarga", "lardo", "guanciale", "squash blossom", "uni", "burrata", "mortadella", "speck"]]])],
-    ["Name a board game", bank([[10, ["monopoly", "chess", "checkers", "sorry", "clue", "cluedo", "scrabble", "the game of life", "game of life", "candy land", "candyland", "connect four", "connect 4", "uno", "battleship", "risk", "jenga", "twister"]], [40, ["catan", "settlers of catan", "ticket to ride", "pandemic", "carcassonne", "azul", "splendor", "codenames", "dominion", "sequence", "stratego", "backgammon", "yahtzee"]], [80, ["brass", "concordia", "terraforming mars", "wingspan", "root", "gaia project", "twilight imperium", "agricola", "spirit island", "scythe", "patchwork", "hanabi", "seven wonders"]], [100, ["food chain magnate", "twilight struggle", "mage knight", "indonesia", "antiquity", "container", "roads and boats", "1830"]]])],
-    ["Name a kitchen tool", bank([[10, ["knife", "spoon", "fork", "spatula", "whisk", "ladle", "tongs", "peeler", "grater", "cutting board", "pot", "pan", "colander", "rolling pin", "can opener"]], [40, ["zester", "mortar", "pestle", "mortar and pestle", "mandoline", "thermometer", "scale", "sieve", "ricer", "shears", "bench scraper", "dutch oven"]], [80, ["chinois", "mezzaluna", "tamis", "tagine", "tajine", "comal", "banneton", "wok", "spider strainer"]], [100, ["spurtle", "suribachi", "makisu", "donabe", "salamander"]]])],
-    ["Name a tree", bank([[10, ["oak", "pine", "maple", "birch", "palm", "willow", "cedar", "elm", "apple", "cherry", "spruce", "fir", "redwood"]], [40, ["aspen", "cypress", "magnolia", "dogwood", "sequoia", "baobab", "banyan", "juniper", "hemlock", "hickory", "sycamore", "poplar", "walnut"]], [80, ["ginkgo", "kauri", "yew", "larch", "alder", "hornbeam", "pawpaw", "jacaranda", "acacia", "olive"]], [100, ["dawn redwood", "wollemi", "monkey puzzle", "bristlecone", "dragon blood", "ombu"]]])],
-    ["Name a candy", bank([[10, ["chocolate", "gummy bear", "gummy bears", "lollipop", "skittles", "m&m", "m and m", "twix", "snickers", "kit kat", "kitkat", "starburst", "licorice", "caramel", "candy corn"]], [40, ["toffee", "taffy", "nougat", "praline", "jelly bean", "peanut brittle", "marshmallow", "fudge", "butterscotch", "sour patch", "twizzlers"]], [80, ["halva", "pocky", "mochi", "lokum", "turkish delight", "marzipan", "rock candy", "panforte"]], [100, ["kompeito", "konpeito", "nonpareil", "pulparindo", "mazapan", "wagashi", "sugar plum"]]])],
-    ["Name a musical instrument", bank([[10, ["piano", "guitar", "violin", "drums", "drum", "flute", "trumpet", "saxophone", "sax", "clarinet", "cello", "harp", "trombone", "ukulele"]], [40, ["banjo", "accordion", "harmonica", "oboe", "bassoon", "tuba", "xylophone", "organ", "mandolin", "recorder", "french horn", "viola"]], [80, ["sitar", "koto", "theremin", "bagpipe", "bagpipes", "dulcimer", "harpsichord", "ocarina", "balalaika", "didgeridoo", "erhu", "shamisen", "kalimba"]], [100, ["hurdy gurdy", "nyckelharpa", "oud", "kora", "shakuhachi", "crumhorn", "serpent", "glass armonica", "gayageum", "bandoneon"]]])],
-    ["Name a sport", bank([[10, ["soccer", "basketball", "baseball", "football", "tennis", "golf", "hockey", "volleyball", "swimming", "running", "boxing", "wrestling"]], [40, ["rugby", "cricket", "badminton", "lacrosse", "skiing", "surfing", "skateboarding", "bowling", "fencing", "rowing", "gymnastics", "cycling"]], [80, ["curling", "polo", "archery", "handball", "squash", "water polo", "biathlon", "luge", "bobsled", "jai alai", "hurling"]], [100, ["sepak takraw", "kabaddi", "pelota", "korfball", "bandy", "camogie", "shinty", "underwater hockey"]]])],
-    ["Name a sandwich", bank([[10, ["ham", "turkey", "grilled cheese", "blt", "pbj", "peanut butter", "peanut butter and jelly", "tuna", "club", "burger", "hamburger", "hot dog", "roast beef"]], [40, ["reuben", "cuban", "meatball", "cheesesteak", "banh mi", "po boy", "panini", "muffuletta", "falafel", "gyro"]], [80, ["croque monsieur", "monte cristo", "cemita", "torta", "choripan", "bocadillo", "porchetta", "lobster roll"]], [100, ["francesinha", "barros luco", "chivito", "bifana", "pambazo", "katsu sando"]]])],
-    ["Name a hat", bank([[10, ["baseball cap", "cap", "beanie", "cowboy hat", "sun hat", "bucket hat", "top hat", "beret", "visor"]], [40, ["fedora", "bowler", "sombrero", "fez", "turban", "bonnet", "newsboy", "cloche", "panama", "trilby"]], [80, ["deerstalker", "boater", "ushanka", "kufi", "homburg", "porkpie", "toque"]], [100, ["phrygian", "zucchetto", "papakha", "akubra", "galero", "shako", "bicorne", "chullo", "pakol"]]])],
-    ["Name a bird", bank([[10, ["robin", "eagle", "crow", "pigeon", "sparrow", "duck", "chicken", "owl", "parrot", "penguin", "flamingo", "swan", "blue jay", "cardinal"]], [40, ["heron", "pelican", "falcon", "hawk", "woodpecker", "hummingbird", "peacock", "toucan", "ostrich", "emu", "crane", "goose"]], [80, ["puffin", "kiwi", "albatross", "cassowary", "shoebill", "quetzal", "ibis", "kookaburra", "lyrebird", "hoopoe"]], [100, ["kakapo", "oilbird", "potoo", "frogmouth", "hoatzin", "kea", "takahe", "dodo"]]])],
-    ["Name a cheese", bank([[10, ["cheddar", "mozzarella", "swiss", "american", "parmesan", "provolone", "pepper jack", "gouda", "brie", "feta", "blue cheese", "cream cheese"]], [40, ["gruyere", "manchego", "goat cheese", "ricotta", "camembert", "colby", "muenster", "havarti", "pecorino", "asiago", "halloumi"]], [80, ["stilton", "roquefort", "comte", "taleggio", "burrata", "raclette", "emmental", "fontina", "mimolette"]], [100, ["vacherin", "epoisses", "casu marzu", "stinking bishop", "cabrales", "oscypek", "tete de moine"]]])],
-    ["Name a dance", bank([[10, ["ballet", "salsa", "waltz", "hip hop", "breakdance", "tango", "line dance", "swing", "tap", "square dance"]], [40, ["foxtrot", "rumba", "samba", "cha cha", "merengue", "flamenco", "polka", "jitterbug", "disco"]], [80, ["bachata", "kizomba", "lindy hop", "charleston", "bolero", "paso doble", "zouk", "bhangra"]], [100, ["tinikling", "dabke", "kalbelia", "butoh", "schuhplattler", "odissi", "malambo"]]])],
-    ["Name a vegetable", bank([[10, ["carrot", "broccoli", "corn", "potato", "tomato", "lettuce", "onion", "cucumber", "pepper", "spinach", "peas", "celery", "green beans"]], [40, ["zucchini", "eggplant", "cauliflower", "asparagus", "cabbage", "kale", "beet", "radish", "squash", "mushroom", "brussels sprouts"]], [80, ["kohlrabi", "fennel", "leek", "okra", "turnip", "parsnip", "rutabaga", "chard", "jicama", "bok choy"]], [100, ["romanesco", "salsify", "cardoon", "celeriac", "fiddlehead", "samphire", "ramps", "lotus root", "sunchoke"]]])],
-    ["Name a river", bank([[10, ["nile", "amazon", "mississippi", "thames", "yangtze", "ganges", "danube", "rhine", "colorado", "hudson"]], [40, ["seine", "volga", "mekong", "congo", "niger", "tigris", "euphrates", "yukon", "rio grande", "potomac", "loire"]], [80, ["zambezi", "murray", "amur", "lena", "irrawaddy", "brahmaputra", "orinoco", "parana", "indus"]], [100, ["salween", "okavango", "limpopo", "sepik", "vaal", "skeena", "ubangi"]]])]
+    ask("Name a pizza topping",
+      ["pepperoni", "cheese", "sausage", "mushroom", "mushrooms", "onion", "onions", "pepper", "peppers", "bell pepper", "olive", "olives", "bacon", "ham", "pineapple", "chicken", "tomato", "mozzarella", "beef", "pork", "green pepper", "red pepper", "extra cheese"],
+      ["jalapeno", "spinach", "feta", "garlic", "anchovy", "anchovies", "basil", "ricotta", "salami", "meatball", "artichoke", "pesto", "banana pepper", "bbq chicken", "buffalo chicken", "pepperoni and sausage", "black olive", "mushroom and onion", "canadian bacon", "sausage and pepper"],
+      ["fig", "prosciutto", "gorgonzola", "arugula", "clam", "clams", "eggplant", "soppressata", "nduja", "truffle", "goat cheese", "pancetta", "capicola", "broccoli rabe", "roasted garlic", "sun dried tomato", "caramelized onion"],
+      ["bottarga", "lardo", "guanciale", "squash blossom", "uni", "burrata", "mortadella", "speck", "nduja and honey", "lardo di colonnata"]),
+    ask("Name a board game",
+      ["monopoly", "chess", "checkers", "sorry", "clue", "cluedo", "scrabble", "the game of life", "game of life", "life", "candy land", "candyland", "connect four", "connect 4", "uno", "battleship", "risk", "jenga", "twister", "trouble", "guess who", "operation", "mousetrap", "chutes and ladders", "snakes and ladders", "pictionary", "trivial pursuit", "boggle"],
+      ["catan", "settlers of catan", "ticket to ride", "pandemic", "carcassonne", "azul", "splendor", "codenames", "dominion", "sequence", "stratego", "backgammon", "yahtzee", "exploding kittens", "cards against humanity", "betrayal", "wingspan", "patchwork", "sushi go", "king of tokyo", "dixit", "blokus", "othello", "reversi", "mancala"],
+      ["brass", "concordia", "terraforming mars", "root", "gaia project", "twilight imperium", "agricola", "spirit island", "scythe", "hanabi", "seven wonders", "puerto rico", "power grid", "eclipse", "gloomhaven", "arkham horror", "eldritch horror", "dead of winter", "blood rage", "nemesis", "everdell"],
+      ["food chain magnate", "twilight struggle", "mage knight", "indonesia", "antiquity", "container", "roads and boats", "1830", "through the ages", "dominant species", "high frontier", "john company"]),
+    ask("Name a kitchen tool",
+      ["knife", "spoon", "fork", "spatula", "whisk", "ladle", "tongs", "peeler", "grater", "cutting board", "pot", "pan", "colander", "rolling pin", "can opener", "measuring cup", "measuring spoon", "blender", "mixer", "oven mitt", "wooden spoon", "frying pan", "saucepan", "baking sheet", "strainer"],
+      ["zester", "mortar", "pestle", "mortar and pestle", "mandoline", "thermometer", "scale", "sieve", "ricer", "shears", "bench scraper", "dutch oven", "garlic press", "potato masher", "slotted spoon", "pastry brush", "box grater", "microplane", "instant read thermometer", "sheet pan"],
+      ["chinois", "mezzaluna", "tamis", "tagine", "tajine", "comal", "banneton", "wok", "spider strainer", "spider", "fish spatula", "bench knife", "dough scraper", "sous vide", "immersion blender", "food mill", "mandolin"],
+      ["spurtle", "suribachi", "makisu", "donabe", "salamander", "spider skimmer", "benriner", "kujiri", "saibashi"]),
+    ask("Name a tree",
+      ["oak", "pine", "maple", "birch", "palm", "willow", "cedar", "elm", "apple", "cherry", "spruce", "fir", "redwood", "christmas tree", "dogwood", "magnolia", "cypress"],
+      ["aspen", "sequoia", "baobab", "banyan", "juniper", "hemlock", "hickory", "sycamore", "poplar", "walnut", "pecan", "beech", "ash", "cottonwood", "joshua tree", "eucalyptus", "bamboo"],
+      ["ginkgo", "kauri", "yew", "larch", "alder", "hornbeam", "pawpaw", "jacaranda", "acacia", "olive", "fig", "mangrove", "tamarack", "ironwood", "mesquite", "palo verde"],
+      ["dawn redwood", "wollemi", "monkey puzzle", "bristlecone", "dragon blood", "ombu", "metasequoia", "wollemia", "araucaria"]),
+    ask("Name a candy",
+      ["chocolate", "gummy bear", "gummy bears", "lollipop", "skittles", "m&m", "mms", "twix", "snickers", "kit kat", "kitkat", "starburst", "licorice", "caramel", "candy corn", "hershey", "reeses", "reese", "sour patch", "jolly rancher", "nerds", "gummy worm", "jawbreaker", "tootsie roll", "milky way", "butterfinger", "twizzlers", "airheads", "laffy taffy"],
+      ["toffee", "taffy", "nougat", "praline", "jelly bean", "peanut brittle", "marshmallow", "fudge", "butterscotch", "peppermint", "candy cane", "chocolate bar", "truffle", "bonbon", "gummi", "swedish fish", "hot tamales", "mike and ike", "whoppers", "rolo", "york peppermint", "almond joy", "mounds"],
+      ["halva", "pocky", "mochi", "lokum", "turkish delight", "marzipan", "rock candy", "panforte", "white rabbit", "hi chew", "chupa chups", "ferrero rocher", "lindor", "calisson"],
+      ["kompeito", "konpeito", "nonpareil", "pulparindo", "mazapan", "wagashi", "sugar plum", "dragibus", "pastillas", "polvoron", "yema"]),
+    ask("Name a musical instrument",
+      ["piano", "guitar", "violin", "drums", "drum", "flute", "trumpet", "saxophone", "sax", "clarinet", "cello", "harp", "trombone", "ukulele", "bass", "keyboard", "electric guitar", "acoustic guitar", "singing", "voice", "harmonica", "recorder"],
+      ["banjo", "accordion", "oboe", "bassoon", "tuba", "xylophone", "organ", "mandolin", "french horn", "viola", "piccolo", "cymbals", "bongos", "conga", "tambourine", "electric bass", "bass guitar", "synthesizer", "synth", "bagpipe"],
+      ["sitar", "koto", "theremin", "bagpipes", "dulcimer", "harpsichord", "ocarina", "balalaika", "didgeridoo", "erhu", "shamisen", "kalimba", "marimba", "vibraphone", "steel drum", "pan flute", "zither", "lute", "bouzouki", "bandoneon", "concertina"],
+      ["hurdy gurdy", "nyckelharpa", "oud", "kora", "shakuhachi", "crumhorn", "serpent", "glass armonica", "gayageum", "santoor", "mbira", "ngoni", "sarangi", "veena"]),
+    ask("Name a sport",
+      ["soccer", "football", "basketball", "baseball", "tennis", "golf", "hockey", "volleyball", "swimming", "running", "boxing", "wrestling", "track", "softball", "cheerleading", "gymnastics", "skateboarding", "surfing", "skiing", "snowboarding", "lacrosse", "badminton"],
+      ["rugby", "cricket", "bowling", "fencing", "rowing", "cycling", "table tennis", "ping pong", "ice skating", "figure skating", "diving", "water polo", "field hockey", "handball", "squash", "racquetball", "mma", "karate", "judo", "taekwondo", "archery", "polo", "curling"],
+      ["biathlon", "luge", "bobsled", "jai alai", "hurling", "climbing", "bouldering", "triathlon", "decathlon", "pentathlon", "skeleton", "ski jump", "nordic combined", "synchronized swimming", "rhythmic gymnastics", "equestrian", "dressage"],
+      ["sepak takraw", "kabaddi", "pelota", "korfball", "bandy", "camogie", "shinty", "underwater hockey", "bossaball", "pesapallo"]),
+    ask("Name a sandwich",
+      ["ham", "turkey", "grilled cheese", "blt", "pbj", "peanut butter", "peanut butter and jelly", "pb and j", "tuna", "club", "burger", "hamburger", "hot dog", "roast beef", "cheese", "chicken", "sub", "meatball sub", "pizza", "bacon"],
+      ["reuben", "cuban", "meatball", "cheesesteak", "banh mi", "po boy", "panini", "muffuletta", "falafel", "gyro", "philly cheesesteak", "italian", "pastrami", "corned beef", "egg salad", "chicken salad", "tuna melt", "patty melt", "sloppy joe", "french dip"],
+      ["croque monsieur", "monte cristo", "cemita", "torta", "choripan", "bocadillo", "porchetta", "lobster roll", "croque madame", "bahn mi", "arepa", "cemita poblana", "torta ahogada", "medianoche"],
+      ["francesinha", "barros luco", "chivito", "bifana", "pambazo", "katsu sando", "bondiola", "barros jarpa", "fricase"]),
+    ask("Name a hat",
+      ["baseball cap", "cap", "hat", "beanie", "cowboy hat", "sun hat", "bucket hat", "top hat", "beret", "visor", "winter hat", "santa hat", "hood"],
+      ["fedora", "bowler", "sombrero", "fez", "turban", "bonnet", "newsboy", "cloche", "panama", "trilby", "snapback", "trucker hat", "straw hat", "flat cap"],
+      ["deerstalker", "boater", "ushanka", "kufi", "homburg", "porkpie", "toque", "pillbox", "fascinator", "cowboy", "stetson", "gaucho"],
+      ["phrygian", "zucchetto", "papakha", "akubra", "galero", "shako", "bicorne", "chullo", "pakol", "gat", "songkok", "kofia"]),
+    ask("Name a bird",
+      ["robin", "eagle", "crow", "pigeon", "sparrow", "duck", "chicken", "owl", "parrot", "penguin", "flamingo", "swan", "blue jay", "cardinal", "seagull", "hawk", "hummingbird", "woodpecker", "turkey", "goose", "peacock", "ostrich"],
+      ["heron", "pelican", "falcon", "toucan", "emu", "crane", "raven", "magpie", "finch", "canary", "parakeet", "cockatoo", "macaw", "vulture", "condor", "stork", "albatross", "puffin", "kiwi", "loon", "chickadee", "wren", "swallow", "dove"],
+      ["cassowary", "shoebill", "quetzal", "ibis", "kookaburra", "lyrebird", "hoopoe", "secretary bird", "frigatebird", "booby", "anhinga", "kingfisher", "roadrunner", "kea", "kakapo", "takahe", "nightjar"],
+      ["oilbird", "potoo", "frogmouth", "hoatzin", "dodo", "resplendent quetzal", "kagu"]),
+    ask("Name a cheese",
+      ["cheddar", "mozzarella", "swiss", "american", "parmesan", "provolone", "pepper jack", "gouda", "brie", "feta", "blue cheese", "cream cheese", "string cheese", "cottage cheese", "colby", "jack", "monterey jack"],
+      ["gruyere", "manchego", "goat cheese", "ricotta", "camembert", "muenster", "havarti", "pecorino", "asiago", "halloumi", "queso", "pepperjack", "swiss cheese", "blue", "gorgonzola", "mascarpone", "cottage"],
+      ["stilton", "roquefort", "comte", "taleggio", "burrata", "raclette", "emmental", "fontina", "mimolette", "reblochon", "chevre", "pecorino romano", "grana padano", "parmigiano"],
+      ["vacherin", "epoisses", "casu marzu", "stinking bishop", "cabrales", "oscypek", "tete de moine", "langres", "morbier", "livarot"]),
+    ask("Name a dance",
+      ["ballet", "salsa", "waltz", "hip hop", "breakdance", "breakdancing", "tango", "line dance", "swing", "tap", "square dance", "dance", "moonwalk", "macarena", "electric slide", "cha cha", "disco"],
+      ["foxtrot", "rumba", "samba", "merengue", "flamenco", "polka", "jitterbug", "tap dance", "irish dance", "jazz", "contemporary", "lyrical", "ballroom", "two step", "country"],
+      ["bachata", "kizomba", "lindy hop", "charleston", "bolero", "paso doble", "zouk", "bhangra", "kathak", "bharatanatyam", "hula", "capoeira", "locking", "popping", "voguing"],
+      ["tinikling", "dabke", "kalbelia", "butoh", "schuhplattler", "odissi", "malambo", "cumbia", "joropo", "bambuco", "apolima"]),
+    ask("Name a vegetable",
+      ["carrot", "broccoli", "corn", "potato", "tomato", "lettuce", "onion", "cucumber", "pepper", "spinach", "peas", "pea", "celery", "green beans", "green bean", "cabbage", "cauliflower", "zucchini", "squash", "pumpkin", "sweet potato", "green onion"],
+      ["eggplant", "asparagus", "kale", "beet", "beets", "radish", "mushroom", "brussels sprouts", "brussels sprout", "artichoke", "avocado", "green pepper", "jalapeno", "garlic", "leek", "turnip", "okra", "bean", "lima bean"],
+      ["kohlrabi", "fennel", "parsnip", "rutabaga", "chard", "jicama", "bok choy", "collard greens", "collards", "arugula", "watercress", "endive", "radicchio", "shallot", "scallion", "yam", "taro"],
+      ["romanesco", "salsify", "cardoon", "celeriac", "fiddlehead", "samphire", "ramps", "lotus root", "sunchoke", "jerusalem artichoke", "oca", "yacon"]),
+    ask("Name a river",
+      ["nile", "amazon", "mississippi", "thames", "yangtze", "ganges", "danube", "rhine", "colorado", "hudson", "ohio", "missouri", "rio grande"],
+      ["seine", "volga", "mekong", "congo", "niger", "tigris", "euphrates", "yukon", "potomac", "loire", "elbe", "don", "dnieper", "yellow river", "pearl river", "st lawrence", "columbia", "snake", "arkansas", "tennessee", "delaware"],
+      ["zambezi", "murray", "amur", "lena", "irrawaddy", "brahmaputra", "orinoco", "parana", "indus", "darling", "rhone", "po", "tagus", "duero"],
+      ["salween", "okavango", "limpopo", "sepik", "vaal", "skeena", "ubangi", "fly", "sepik river", "yenisei", "ob"]),
+    ask("Name a fruit",
+      ["apple", "banana", "orange", "grape", "grapes", "strawberry", "watermelon", "pineapple", "mango", "peach", "pear", "cherry", "lemon", "lime", "blueberry", "raspberry", "kiwi", "melon", "plum", "grapefruit", "coconut", "blackberry", "apricot", "cantaloupe"],
+      ["papaya", "pomegranate", "honeydew", "tangerine", "clementine", "cranberry", "fig", "date", "guava", "passion fruit", "passionfruit", "nectarine", "plantain", "mandarin", "dragonfruit", "starfruit"],
+      ["lychee", "rambutan", "dragon fruit", "persimmon", "quince", "kumquat", "jackfruit", "tamarind", "currant", "gooseberry", "mulberry", "boysenberry", "elderberry", "custard apple"],
+      ["durian", "cherimoya", "mangosteen", "jabuticaba", "feijoa", "sapote", "lucuma", "salak", "buddha hand", "medlar", "soursop", "ackee", "breadfruit", "longan", "langsat"]),
+    ask("Name a color",
+      ["red", "orange", "yellow", "green", "blue", "purple", "pink", "black", "white", "brown", "gray", "grey", "violet", "indigo"],
+      ["gold", "silver", "beige", "tan", "navy", "maroon", "turquoise", "teal", "cyan", "magenta", "lime", "olive", "lavender", "coral", "peach", "mint", "cream", "amber", "burgundy", "crimson", "scarlet", "azure", "ivory"],
+      ["chartreuse", "periwinkle", "mauve", "ochre", "ocher", "sepia", "taupe", "fuchsia", "cerulean", "cobalt", "ultramarine", "vermilion", "saffron", "aquamarine", "salmon", "rust", "bronze", "copper", "eggplant", "mustard"],
+      ["amaranth", "celadon", "coquelicot", "sarcoline", "glaucous", "xanthic", "verdigris", "fulvous", "wenge", "feldgrau", "smaragdine", "amaranthine", "atresia"]),
+    ask("Name an animal",
+      ["dog", "cat", "horse", "cow", "pig", "chicken", "bird", "fish", "lion", "tiger", "bear", "elephant", "monkey", "giraffe", "zebra", "rabbit", "mouse", "rat", "deer", "wolf", "fox", "sheep", "goat", "duck", "snake", "frog", "turtle", "shark", "whale", "dolphin", "penguin", "owl", "eagle"],
+      ["otter", "seal", "walrus", "moose", "elk", "buffalo", "bison", "camel", "llama", "alpaca", "kangaroo", "koala", "panda", "polar bear", "cheetah", "leopard", "jaguar", "hyena", "rhino", "rhinoceros", "hippo", "hippopotamus", "crocodile", "alligator", "octopus", "squid", "crab", "lobster", "bat", "squirrel", "raccoon", "skunk", "hedgehog", "porcupine", "donkey", "mule"],
+      ["axolotl", "platypus", "tapir", "okapi", "lemur", "sloth", "armadillo", "anteater", "capybara", "quokka", "wombat", "tasmanian devil", "narwhal", "manatee", "dugong", "pangolin", "aardvark", "mongoose", "meerkat", "fennec", "serval", "caracal", "lynx", "bobcat", "wolverine", "badger", "orca", "beluga"],
+      ["fossa", "aye aye", "tarsier", "slow loris", "numbat", "quoll", "bilby", "echidna", "saola", "binturong", "kinkajou", "coati", "markhor", "takin", "saiga", "addax", "oryx", "gerenuk", "shoebill"]),
+    ask("Name a country",
+      ["united states", "usa", "us", "america", "united kingdom", "uk", "britain", "england", "scotland", "canada", "mexico", "france", "germany", "italy", "spain", "china", "japan", "india", "brazil", "australia", "russia", "south korea", "korea"],
+      ["ireland", "wales", "portugal", "greece", "netherlands", "holland", "belgium", "switzerland", "sweden", "norway", "denmark", "finland", "poland", "austria", "czech republic", "czechia", "hungary", "ukraine", "turkey", "egypt", "south africa", "nigeria", "kenya", "morocco", "argentina", "chile", "peru", "colombia", "venezuela", "cuba", "jamaica", "new zealand", "indonesia", "thailand", "vietnam", "philippines", "malaysia", "singapore", "pakistan", "bangladesh", "israel", "saudi arabia", "iran", "iraq"],
+      ["iceland", "croatia", "serbia", "romania", "bulgaria", "slovakia", "slovenia", "estonia", "latvia", "lithuania", "luxembourg", "malta", "cyprus", "georgia", "armenia", "azerbaijan", "kazakhstan", "uzbekistan", "nepal", "sri lanka", "myanmar", "burma", "cambodia", "laos", "mongolia", "taiwan", "north korea", "ethiopia", "ghana", "tanzania", "uganda", "algeria", "tunisia", "libya", "sudan", "angola", "mozambique", "madagascar", "ecuador", "bolivia", "uruguay", "paraguay", "costa rica", "panama", "guatemala", "honduras", "dominican republic", "haiti", "trinidad", "bahamas", "fiji", "jordan", "lebanon", "qatar", "kuwait", "uae", "united arab emirates", "oman", "yemen", "syria", "afghanistan"],
+      ["bhutan", "brunei", "timor leste", "east timor", "kyrgyzstan", "tajikistan", "turkmenistan", "maldives", "comoros", "seychelles", "mauritius", "cape verde", "lesotho", "eswatini", "swaziland", "botswana", "namibia", "malawi", "rwanda", "burundi", "djibouti", "eritrea", "somalia", "chad", "niger", "mali", "senegal", "guinea", "liberia", "sierra leone", "togo", "benin", "gabon", "congo", "cameroon", "ivory coast", "cote divoire", "burkina faso", "gambia", "guinea bissau", "equatorial guinea", "central african republic", "south sudan", "belize", "nicaragua", "el salvador", "suriname", "guyana", "barbados", "grenada", "dominica", "saint lucia", "antigua", "vanuatu", "samoa", "tonga", "kiribati", "tuvalu", "nauru", "palau", "micronesia", "marshall islands", "solomon islands", "papua new guinea", "andorra", "monaco", "liechtenstein", "san marino", "vatican", "vatican city"]),
+    ask("Name a city",
+      ["new york", "nyc", "new york city", "los angeles", "la", "chicago", "houston", "london", "paris", "tokyo", "beijing", "shanghai", "moscow", "delhi", "mumbai", "cairo", "sydney", "toronto", "mexico city", "rome", "berlin", "madrid", "seoul", "bangkok", "dubai", "singapore", "hong kong", "washington", "washington dc"],
+      ["boston", "miami", "seattle", "san francisco", "atlanta", "dallas", "denver", "austin", "detroit", "phoenix", "philadelphia", "vancouver", "montreal", "barcelona", "amsterdam", "vienna", "prague", "lisbon", "athens", "istanbul", "dublin", "edinburgh", "munich", "milan", "venice", "florence", "osaka", "kyoto", "taipei", "jakarta", "manila", "hanoi", "saigon", "ho chi minh", "lagos", "johannesburg", "cape town", "nairobi", "rio", "rio de janeiro", "sao paulo", "buenos aires", "lima", "bogota", "santiago", "melbourne", "auckland", "honolulu", "las vegas", "orlando", "portland", "minneapolis"],
+      ["marrakesh", "casablanca", "addis ababa", "accra", "dakar", "tunis", "algiers", "amman", "beirut", "doha", "abu dhabi", "tehran", "baghdad", "kabul", "kathmandu", "colombo", "dhaka", "karachi", "lahore", "yangon", "phnom penh", "ulaanbaatar", "tashkent", "almaty", "tbilisi", "yerevan", "reykjavik", "oslo", "stockholm", "helsinki", "copenhagen", "warsaw", "budapest", "bucharest", "sofia", "belgrade", "zagreb", "krakow", "porto", "seville", "valencia", "naples", "lyon", "marseille", "geneva", "zurich", "brussels", "hamburg", "frankfurt", "st petersburg", "kyiv", "kiev", "wellington", "perth", "brisbane", "cancun", "havana", "quito", "la paz", "montevideo", "caracas"],
+      ["thimphu", "male", "antananarivo", "windhoek", "gaborone", "kigali", "mogadishu", "ndjamena", "bamako", "ouagadougou", "freetown", "monrovia", "libreville", "yaounde", "kinshasa", "bangui", "juba", "khartoum", "suva", "apia", "honiara", "port moresby", "vaduz", "andorra la vella", "nuuk", "ushuaia", "punta arenas", "hobart", "longyearbyen", "nouakchott", "bissau", "malabo"]),
+    ask("Name a car",
+      ["toyota", "honda", "ford", "chevy", "chevrolet", "tesla", "bmw", "mercedes", "mercedes benz", "audi", "nissan", "hyundai", "kia", "jeep", "volkswagen", "vw", "porsche", "ferrari", "lamborghini", "lambo", "dodge", "ram", "gmc", "subaru", "mazda", "lexus", "camry", "civic", "corolla", "f150", "mustang", "prius", "model 3", "model y"],
+      ["volvo", "jaguar", "land rover", "range rover", "buick", "cadillac", "chrysler", "mini", "fiat", "alfa romeo", "mitsubishi", "acura", "infiniti", "genesis", "rivian", "lucid", "polestar", "bugatti", "bentley", "rolls royce", "maserati", "aston martin", "mclaren", "corvette", "camaro", "challenger", "charger", "tacoma", "highlander", "rav4", "crv", "accord", "altima", "sentra", "elantra", "optima", "outback", "wrangler", "bronco"],
+      ["koenigsegg", "pagani", "rimac", "lotus", "caterham", "noble", "spyker", "saleen", "shelby", "delorean", "hummer", "saab", "peugeot", "renault", "citroen", "seat", "skoda", "dacia", "lada", "tata", "mahindra", "holden", "ssangyong", "daihatsu", "isuzu", "suzuki"],
+      ["hispano suiza", "delahaye", "facel vega", "panoz", "wiesmann", "gumpert", "apollo", "zenvo", "tushek", "keating", "tramontana", "melkus"]),
+    ask("Name a dog breed",
+      ["lab", "labrador", "golden retriever", "golden", "poodle", "bulldog", "beagle", "german shepherd", "shepherd", "husky", "chihuahua", "pug", "boxer", "dachshund", "rottweiler", "rottie", "pitbull", "pit bull", "corgi", "french bulldog", "frenchie", "mutt", "mixed", "retriever"],
+      ["shih tzu", "doberman", "yorkie", "yorkshire terrier", "great dane", "border collie", "australian shepherd", "aussie", "schnauzer", "maltese", "pomeranian", "dalmatian", "greyhound", "mastiff", "akita", "shiba", "shiba inu", "bernese", "saint bernard", "st bernard", "collie", "cocker spaniel", "boston terrier", "english bulldog", "goldendoodle", "labradoodle", "cockapoo", "terrier", "hound", "spaniel"],
+      ["bloodhound", "weimaraner", "vizsla", "whippet", "samoyed", "malamute", "chow chow", "chow", "papillon", "pekingese", "lhasa apso", "cane corso", "newfoundland", "basset hound", "basset", "sheltie", "shetland sheepdog", "irish setter", "pointer", "springer spaniel", "bull terrier", "staffordshire", "american bulldog", "cavalier", "airedale", "westie", "scottish terrier", "scottie", "portuguese water dog", "havanese", "ridgeback", "rhodesian ridgeback"],
+      ["basenji", "xolo", "afghan hound", "irish wolfhound", "saluki", "borzoi", "komondor", "puli", "bergamasco", "otterhound", "lagotto", "spinone", "kuvasz", "eurasier", "lowchen", "coton", "pharaoh hound", "azawakh", "thai ridgeback", "norsk lundehund", "telomian"]),
+    ask("Name a dessert",
+      ["cake", "ice cream", "cookie", "cookies", "brownie", "pie", "cupcake", "donut", "doughnut", "chocolate", "pudding", "candy", "cheesecake", "sundae", "milkshake", "chocolate cake", "apple pie", "birthday cake"],
+      ["tiramisu", "creme brulee", "panna cotta", "mousse", "tart", "cobbler", "crisp", "parfait", "gelato", "sorbet", "fudge", "truffle", "eclair", "cannoli", "baklava", "churro", "flan", "custard", "bread pudding", "banana split", "apple crisp", "pecan pie", "pumpkin pie", "key lime pie"],
+      ["souffle", "clafoutis", "pavlova", "macaron", "macaroon", "profiterole", "mille feuille", "opera cake", "sachertorte", "black forest", "tres leches", "churros", "mochi", "dorayaki", "taiyaki", "halo halo", "gulab jamun", "rasmalai", "kheer", "sticky rice"],
+      ["sfogliatella", "cannele", "kouign amann", "paris brest", "religieuse", "dacquoise", "entremet", "vacherin", "mont blanc", "isle flottante", "floating island", "baba au rhum"]),
+    ask("Name a drink",
+      ["water", "milk", "juice", "soda", "coke", "coca cola", "pepsi", "sprite", "coffee", "tea", "lemonade", "orange juice", "apple juice", "hot chocolate", "chocolate milk", "gatorade", "energy drink", "beer", "wine", "smoothie"],
+      ["iced tea", "sweet tea", "green tea", "black tea", "espresso", "latte", "cappuccino", "mocha", "americano", "root beer", "ginger ale", "dr pepper", "mountain dew", "fanta", "crush", "kombucha", "boba", "bubble tea", "milkshake", "shake", "cider", "hot tea", "chai", "matcha", "horchata", "agua fresca"],
+      ["kefir", "lassi", "ayran", "mate", "yerba mate", "oolong", "pu erh", "genmaicha", "hojicha", "cortado", "macchiato", "affogato", "ristretto", "kvass", "orgeat", "shrub", "switchel", "tepache", "pulque"],
+      ["airag", "kumis", "pombe", "chicha", "tej", "arak", "soju", "makgeolli", "awamori", "shochu", "baijiu"]),
+    ask("Name a breakfast food",
+      ["eggs", "egg", "bacon", "pancake", "pancakes", "waffle", "waffles", "cereal", "toast", "oatmeal", "bagel", "sausage", "french toast", "hash brown", "hashbrowns", "orange juice", "coffee", "muffin", "donut", "doughnut", "yogurt", "fruit", "scrambled eggs", "fried egg", "omelet", "omelette"],
+      ["granola", "biscuit", "grits", "breakfast burrito", "breakfast sandwich", "english muffin", "croissant", "cinnamon roll", "pop tart", "poptart", "smoothie", "avocado toast", "eggs benedict", "benedict", "quiche", "frittata", "home fries", "sausage gravy", "biscuits and gravy", "crepes", "crepe", "porridge"],
+      ["shakshuka", "congee", "jook", "dim sum", "ful medames", "menemen", "huevos rancheros", "chilaquiles", "ackee and saltfish", "kedgeree", "kippers", "smorrebrod", "gravlax", "poutine", "beans on toast", "bubble and squeak"],
+      ["tamagoyaki", "natto", "okonomiyaki", "idli", "dosa", "appam", "poha", "upma", "changua", "migas", "pan con tomate"]),
+    ask("Name a bug",
+      ["ant", "bee", "fly", "mosquito", "spider", "butterfly", "ladybug", "beetle", "grasshopper", "cricket", "worm", "caterpillar", "moth", "wasp", "roach", "cockroach", "tick", "flea", "dragonfly", "firefly", "praying mantis", "mantis"],
+      ["termite", "gnat", "horsefly", "bumblebee", "honeybee", "hornet", "yellowjacket", "centipede", "millipede", "scorpion", "stink bug", "aphid", "weevil", "locust", "cicada", "katydid", "earwig", "silverfish", "bedbug", "lice", "louse", "maggot", "grub"],
+      ["walking stick", "stick insect", "leaf insect", "tarantula hawk", "velvet ant", "dobsonfly", "lacewing", "mayfly", "stonefly", "caddisfly", "glowworm", "atlas moth", "luna moth", "hercules beetle", "rhinoceros beetle", "goliath beetle", "jewel beetle"],
+      ["velvet worm", "tardigrade", "water bear", "trilobite beetle", "giraffe weevil", "orchid mantis", "assassin bug", "wheel bug", "kissing bug", "lanternfly", "spotted lanternfly", "mantidfly"]),
+    ask("Name a fish",
+      ["goldfish", "salmon", "tuna", "bass", "trout", "catfish", "shark", "cod", "tilapia", "sardine", "anchovy", "halibut", "swordfish", "clownfish", "nemo", "betta", "guppy", "carp", "perch", "flounder", "mackerel", "herring"],
+      ["pike", "walleye", "bluegill", "crappie", "sunfish", "snapper", "grouper", "mahi mahi", "dorado", "marlin", "barracuda", "eel", "sardines", "anchovies", "haddock", "pollock", "sole", "turbot", "sea bass", "striped bass", "largemouth bass", "koi", "angelfish", "tetra", "molly"],
+      ["arapaima", "coelacanth", "sturgeon", "paddlefish", "gar", "bowfin", "lungfish", "mudskipper", "anglerfish", "lanternfish", "oarfish", "blobfish", "stonefish", "lionfish", "pufferfish", "blowfish", "boxfish", "cowfish", "triggerfish", "parrotfish", "wrasse", "goby"],
+      ["barreleye", "vampire squid", "frilled shark", "goblin shark", "megamouth", "handfish", "psychedelic frogfish", "sarcastic fringehead", "snailfish"]),
+    ask("Name a dinosaur",
+      ["t rex", "tyrannosaurus", "tyrannosaurus rex", "trex", "triceratops", "stegosaurus", "velociraptor", "raptor", "brontosaurus", "brachiosaurus", "pterodactyl", "diplodocus", "ankylosaurus", "spinosaurus", "dinosaur"],
+      ["allosaurus", "apatosaurus", "iguanodon", "parasaurolophus", "pachycephalosaurus", "carnotaurus", "gallimimus", "compsognathus", "dilophosaurus", "therizinosaurus", "archaeopteryx", "mosasaurus", "plesiosaur", "pteranodon", "dimetrodon", "sauropod", "theropod"],
+      ["microraptor", "oviraptor", "protoceratops", "styracosaurus", "centrosaurus", "corythosaurus", "maiasaura", "deinonychus", "utahraptor", "giganotosaurus", "carcharodontosaurus", "argentinosaurus", "patagotitan", "amargasaurus", "suchomimus", "baryonyx", "irritator"],
+      ["yi qi", "heterodontosaurus", "leaellynasaura", "minmi", "muttaburrasaurus", "cryolophosaurus", "concavenator", "deinocheirus", "nigersaurus", "incisivosaurus"]),
+    ask("Name a flower",
+      ["rose", "tulip", "daisy", "sunflower", "lily", "daffodil", "orchid", "carnation", "violet", "dandelion", "lavender", "iris", "peony", "marigold", "hibiscus", "jasmine", "lotus", "cherry blossom"],
+      ["hydrangea", "chrysanthemum", "mum", "zinnia", "petunia", "pansy", "geranium", "begonia", "azalea", "rhododendron", "camellia", "gardenia", "magnolia", "wisteria", "lilac", "bluebell", "poppy", "buttercup", "snapdragon", "foxglove", "hollyhock", "cosmos"],
+      ["freesia", "ranunculus", "anemone", "protea", "bird of paradise", "plumeria", "frangipani", "oleander", "bougainvillea", "edelweiss", "gentian", "columbine", "bleeding heart", "larkspur", "delphinium", "gladiolus", "canna", "calla lily", "amaryllis"],
+      ["rafflesia", "corpse flower", "titan arum", "ghost orchid", "jade vine", "middlemist red", "kadupul", "chocolate cosmos", "parrots beak", "bat flower", "monkey face orchid"]),
+    ask("Name a job",
+      ["teacher", "doctor", "nurse", "chef", "cook", "firefighter", "fireman", "police", "policeman", "cop", "engineer", "farmer", "driver", "artist", "lawyer", "vet", "veterinarian", "scientist", "pilot", "soldier", "cashier", "mechanic", "dentist", "programmer", "builder", "construction", "waiter", "waitress", "server", "actor", "singer", "musician", "writer", "athlete"],
+      ["architect", "accountant", "electrician", "plumber", "carpenter", "painter", "pharmacist", "paramedic", "emt", "surgeon", "therapist", "psychologist", "librarian", "journalist", "reporter", "photographer", "designer", "developer", "coder", "astronaut", "sailor", "captain", "judge", "mayor", "president", "principal", "professor", "coach", "trainer", "barber", "hairdresser", "stylist"],
+      ["actuary", "cartographer", "archivist", "curator", "sommelier", "cooper", "farrier", "blacksmith", "glassblower", "luthier", "perfumer", "milliner", "haberdasher", "stevedore", "longshoreman", "surveyor", "geologist", "botanist", "entomologist", "paleontologist", "astronomer", "oceanographer", "meteorologist"],
+      ["horologist", "wainwright", "fletcher", "bowyer", "chandler", "scrivener", "limner", "mudlark", "leech collector", "tosher", "kennel master", "abseiler"]),
+    ask("Name a school subject",
+      ["math", "maths", "mathematics", "science", "english", "history", "art", "pe", "gym", "music", "biology", "chemistry", "physics", "geography", "spanish", "french", "reading", "writing", "algebra", "geometry", "social studies", "computer", "computers", "computer science"],
+      ["calculus", "statistics", "trigonometry", "literature", "grammar", "civics", "economics", "psychology", "sociology", "government", "us history", "world history", "earth science", "anatomy", "physiology", "environmental science", "coding", "programming", "drama", "theater", "theatre", "band", "choir", "orchestra", "health", "latin", "german", "chinese", "japanese"],
+      ["philosophy", "anthropology", "linguistics", "astronomy", "geology", "ecology", "botany", "zoology", "organic chemistry", "biochemistry", "linear algebra", "number theory", "logic", "ethics", "rhetoric", "calligraphy", "woodshop", "metalshop", "home ec", "culinary"],
+      ["paleontology", "oceanography", "meteorology", "seismology", "etymology", "philology", "hermeneutics", "epistemology", "topology", "combinatorics", "astrophysics", "cosmology"]),
+    ask("Name a language",
+      ["english", "spanish", "french", "chinese", "mandarin", "japanese", "german", "italian", "korean", "arabic", "portuguese", "russian", "hindi", "latin", "sign language", "asl"],
+      ["greek", "hebrew", "dutch", "swedish", "norwegian", "danish", "finnish", "polish", "turkish", "vietnamese", "thai", "indonesian", "tagalog", "filipino", "swahili", "urdu", "bengali", "punjabi", "cantonese", "welsh", "irish", "gaelic", "scottish gaelic", "catalan", "romanian", "hungarian", "czech", "ukrainian"],
+      ["navajo", "hawaiian", "maori", "samoan", "inuktitut", "quechua", "nahuatl", "guarani", "zulu", "xhosa", "amharic", "yoruba", "igbo", "hausa", "somali", "persian", "farsi", "pashto", "kurdish", "armenian", "georgian", "mongolian", "tibetan", "burmese", "khmer", "lao", "malay", "javanese"],
+      ["basque", "euskara", "breton", "cornish", "manx", "occitan", "romani", "yiddish", "ladino", "sanskrit", "pali", "coptic", "aramaic", "akkadian", "sumerian", "gothic", "old norse", "tok pisin", "khoekhoe", "ainu", "aymara"]),
+    ask("Name a planet",
+      ["earth", "mars", "jupiter", "saturn", "mercury", "venus", "uranus", "neptune"],
+      ["the moon", "moon"],
+      ["ceres", "pluto", "eris", "haumea", "makemake"],
+      ["quaoar", "sedna", "orcus", "gonggong", "salacia", "varuna", "ixion", "chaos"]),
+    ask("Name a gem",
+      ["diamond", "ruby", "sapphire", "emerald", "pearl", "opal", "amethyst", "topaz", "garnet", "jade", "turquoise", "quartz", "crystal"],
+      ["aquamarine", "peridot", "citrine", "onyx", "obsidian", "amber", "coral", "lapis", "lapis lazuli", "tanzanite", "alexandrite", "moonstone", "sunstone", "bloodstone", "agate", "jasper", "malachite", "tiger eye", "tigers eye"],
+      ["spinel", "tourmaline", "zircon", "iolite", "kunzite", "morganite", "andalusite", "kyanite", "chrysoberyl", "chrysoprase", "heliodor", "hiddenite", "sphene", "titanite", "benitoite", "painite"],
+      ["grandidierite", "musgravite", "taaffeite", "jeremejevite", "red beryl", "bixbite", "poudretteite", "serendibite"]),
+    ask("Name a metal",
+      ["gold", "silver", "iron", "copper", "steel", "aluminum", "aluminium", "tin", "nickel", "bronze", "brass", "platinum", "lead", "zinc"],
+      ["titanium", "chromium", "chrome", "cobalt", "magnesium", "tungsten", "mercury", "uranium", "lithium", "sodium", "potassium", "calcium", "manganese", "molybdenum", "pewter"],
+      ["palladium", "iridium", "osmium", "rhodium", "ruthenium", "vanadium", "niobium", "tantalum", "zirconium", "beryllium", "cadmium", "bismuth", "antimony", "gallium", "indium"],
+      ["rhenium", "hafnium", "thallium", "scandium", "yttrium", "neodymium", "samarium", "europium", "gadolinium", "terbium", "dysprosium", "holmium"]),
+    ask("Name something to wear",
+      ["shirt", "t shirt", "pants", "jeans", "dress", "skirt", "shorts", "shoes", "socks", "jacket", "coat", "hat", "sweater", "hoodie", "sweatshirt", "underwear", "bra", "pajamas", "pyjamas", "uniform", "suit", "tie", "scarf", "gloves", "boots"],
+      ["blazer", "cardigan", "vest", "tank top", "blouse", "polo", "khakis", "slacks", "leggings", "tights", "overalls", "jumpsuit", "romper", "kimono", "sari", "saree", "tuxedo", "tux", "gown", "raincoat", "windbreaker", "parka", "poncho", "apron", "overall"],
+      ["dirndl", "lederhosen", "kilt", "hanbok", "cheongsam", "qipao", "ao dai", "dashiki", "boubou", "thobe", "keffiyeh", "haori", "hakama", "yukata", "obi", "sarong", "lungi", "dhoti", "sherwani", "kurta"],
+      ["fundoshi", "tabi", "geta", "zori", "chima", "jeogori", "barong", "barong tagalog", "terno", "kebaya", "songket"]),
+    ask("Name a shoe",
+      ["sneaker", "sneakers", "shoe", "boot", "boots", "sandal", "sandals", "heel", "heels", "high heel", "flip flop", "flip flops", "slipper", "slippers", "tennis shoe", "running shoe", "nike", "adidas", "converse", "vans", "crocs"],
+      ["loafer", "loafers", "oxford", "oxfords", "cowboy boot", "rain boot", "snow boot", "cleat", "cleats", "ballet flat", "flat", "flats", "mule", "clog", "clogs", "moccasin", "boat shoe", "espadrille", "wedge", "pump", "pumps", "jordan", "air force", "birkenstock"],
+      ["brogue", "derby", "monk strap", "chelsea boot", "chukka", "desert boot", "winklepicker", "spectator", "saddle shoe", "t strap", "mary jane", "geta", "zori", "juttis", "mojari", "huarache", "alpargata"],
+      ["poulaine", "chopine", "pattens", "crakow", "sabaton", "cothurnus", "caligae", "paduka", "waraji", "jika tabi"]),
+    ask("Name a fast food",
+      ["mcdonalds", "burger king", "wendys", "wendy", "taco bell", "kfc", "subway", "pizza hut", "dominos", "chipotle", "popeyes", "burger", "fries", "nuggets", "chicken nuggets", "taco", "pizza", "hot dog", "fried chicken", "hamburger", "cheeseburger"],
+      ["five guys", "in n out", "in and out", "arbys", "dunkin", "dunkin donuts", "starbucks", "chick fil a", "chickfila", "panda express", "sonic", "dairy queen", "dq", "whataburger", "shake shack", "wingstop", "popeye", "jack in the box", "carl's jr", "hardees", "white castle", "quiznos", "jersey mike", "jersey mikes", "papa johns", "little caesars", "burrito", "nachos", "onion rings", "milkshake", "chicken sandwich"],
+      ["jollibee", "tim hortons", "nandos", "pret", "wagamama", "mos burger", "lotteria", "pollo campero", "el pollo loco", "raising canes", "canes", "zaxbys", "bojangles", "culvers", "portillos", "port of subs"],
+      ["freshness burger", "lotte ria", "max burger", "hesburger", "quick", "wimpy", "ramly", "marrybrown"]),
+    ask("Name a pasta",
+      ["spaghetti", "macaroni", "mac and cheese", "lasagna", "lasagne", "penne", "fettuccine", "fettuccini", "ravioli", "noodles", "noodle", "alfredo", "linguine", "angel hair", "rigatoni"],
+      ["tortellini", "gnocchi", "farfalle", "bowtie", "bow tie", "rotini", "ziti", "manicotti", "cannelloni", "orzo", "shells", "elbow", "cavatappi", "fusilli", "tagliatelle", "pappardelle", "bucatini", "orecchiette", "carbonara", "bolognese", "pesto", "marinara"],
+      ["cavatelli", "trofie", "strozzapreti", "agnolotti", "cappelletti", "tortelloni", "malloreddus", "busiate", "fileja", "paccheri", "calamarata", "mezze maniche"],
+      ["pizzoccheri", "bigoli", "spaghetti alla chitarra", "tonnarelli", "corzetti", "testaroli", "culurgiones", "cappellacci", "agnolini"]),
+    ask("Name a spice",
+      ["salt", "pepper", "cinnamon", "garlic", "oregano", "basil", "paprika", "chili", "chilli", "cumin", "ginger", "nutmeg", "vanilla", "parsley", "rosemary", "thyme", "cayenne", "chili powder"],
+      ["turmeric", "curry", "curry powder", "coriander", "cilantro", "dill", "sage", "bay leaf", "clove", "cloves", "cardamom", "allspice", "mustard", "onion powder", "garlic powder", "chili flake", "red pepper", "smoked paprika", "italian seasoning", "old bay", "cajun", "taco seasoning"],
+      ["saffron", "sumac", "zaatar", "fenugreek", "star anise", "anise", "fennel seed", "caraway", "mustard seed", "celery seed", "mace", "asafoetida", "hing", "galangal", "lemongrass", "kaffir", "grains of paradise", "long pepper", "sichuan pepper", "szechuan"],
+      ["cubeb", "nigella", "kalonji", "ajwain", "mahleb", "mastic", "dried lime", "loomi", "black lime", "aleppo", "urfa", "espelette"]),
+    ask("Name a holiday",
+      ["christmas", "halloween", "thanksgiving", "easter", "new year", "new years", "fourth of july", "july 4", "july 4th", "independence day", "valentines", "valentines day", "birthday", "hanukkah", "chanukah", "kwanzaa", "memorial day", "labor day", "mothers day", "fathers day"],
+      ["st patricks day", "saint patricks day", "patrick's day", "cinco de mayo", "diwali", "ramadan", "eid", "passover", "rosh hashanah", "yom kippur", "chinese new year", "lunar new year", "martin luther king day", "mlk day", "presidents day", "veterans day", "juneteenth", "earth day", "april fools", "april fools day", "new years eve", "boxing day", "good friday", "palm sunday"],
+      ["holi", "navratri", "dussehra", "vesak", "songkran", "loi krathong", "obon", "setsubun", "tanabata", "nowruz", "purim", "sukkot", "shavuot", "dia de los muertos", "day of the dead", "carnival", "mardi gras", "oktoberfest", "bastille day", "guy fawkes", "bonfire night", "midsummer", "walpurgis"],
+      ["up helly aa", "hogmanay", "imbolc", "beltane", "lughnasadh", "samhain", "las posadas", "dia de reyes", "epiphany", "candlemas", "quinceanera", "intiraymi", "timkat"]),
+    ask("Name a body part",
+      ["head", "arm", "leg", "hand", "foot", "eye", "eyes", "ear", "ears", "nose", "mouth", "hair", "finger", "fingers", "toe", "toes", "knee", "elbow", "shoulder", "neck", "back", "stomach", "heart", "brain", "teeth", "tooth", "tongue", "skin", "face", "chest"],
+      ["ankle", "wrist", "hip", "thumb", "chin", "cheek", "forehead", "eyebrow", "eyelash", "lip", "lips", "jaw", "throat", "lung", "lungs", "liver", "kidney", "intestine", "spine", "rib", "ribs", "skull", "bone", "muscle", "blood", "vein", "artery", "nail", "fingernail"],
+      ["clavicle", "scapula", "sternum", "patella", "femur", "tibia", "fibula", "humerus", "radius", "ulna", "pelvis", "coccyx", "vertebra", "cartilage", "tendon", "ligament", "cornea", "retina", "iris", "pupil", "eardrum", "esophagus", "trachea", "diaphragm", "pancreas", "spleen", "gallbladder", "appendix", "thyroid"],
+      ["phalange", "metacarpal", "metatarsal", "sacrum", "ischium", "ilium", "hyoid", "xiphoid", "meniscus", "rotator cuff", "achilles", "uvula", "epiglottis", "alveoli", "nephron", "islet", "pineal"]),
+    ask("Name a kind of weather",
+      ["rain", "sunny", "sun", "snow", "cloudy", "clouds", "wind", "windy", "storm", "thunderstorm", "thunder", "lightning", "hot", "cold", "fog", "foggy", "hail", "hurricane", "tornado", "humid", "humidity"],
+      ["drizzle", "sleet", "blizzard", "frost", "ice", "icy", "overcast", "partly cloudy", "clear", "rainbow", "mist", "haze", "drought", "heat wave", "cold front", "warm front", "monsoon", "typhoon", "cyclone", "squall", "downpour", "flurry", "flurries"],
+      ["graupel", "virga", "haboob", "derecho", "supercell", "waterspout", "dust devil", "williwaw", "katabatic", "foehn", "chinook", "sirocco", "mistral", "bora", "harmattan", "whiteout", "freezing rain", "black ice", "diamond dust"],
+      ["brumal", "pogonoip", "sastrugi", "penitent", "snow penitente", "glory", "brocken spectre"]),
+    ask("Name a shape",
+      ["circle", "square", "triangle", "rectangle", "oval", "star", "heart", "diamond", "hexagon", "pentagon", "octagon", "sphere", "cube", "cone", "cylinder", "pyramid"],
+      ["rhombus", "trapezoid", "parallelogram", "ellipse", "semicircle", "crescent", "arrow", "cross", "plus", "ring", "donut", "prism", "tetrahedron", "octahedron", "dodecahedron", "icosahedron", "hemisphere", "torus"],
+      ["kite", "trapezium", "decagon", "heptagon", "nonagon", "dodecagon", "polygon", "quadrilateral", "annulus", "sector", "segment", "parabola", "hyperbola", "helix", "mobius", "mobius strip"],
+      ["enneagon", "hendecagon", "icosagon", "triacontagon", "hexacontagon", "lemniscate", "cardioid", "deltoid", "astroid", "nephroid", "cissoid", "witch of agnesi"]),
+    ask("Name a piece of furniture",
+      ["chair", "table", "couch", "sofa", "bed", "desk", "dresser", "bookshelf", "bookcase", "lamp", "stool", "bench", "cabinet", "nightstand", "ottoman", "recliner"],
+      ["armchair", "loveseat", "futon", "bunk bed", "crib", "wardrobe", "closet", "hutch", "sideboard", "buffet", "coffee table", "end table", "dining table", "kitchen table", "vanity", "mirror", "shelf", "shelves", "tv stand", "entertainment center", "rocking chair", "bean bag", "hammock"],
+      ["chesterfield", "settee", "divan", "chaise", "chaise lounge", "credenza", "armoire", "highboy", "lowboy", "secretary", "rolltop", "etagere", "console", "sconce", "torchere", "bergere", "fauteuil", "canape"],
+      ["klismos", "curule", "faldstool", "prie dieu", "cassone", "duchesse brisee", "lit a la polonaise", "tabouret"]),
+    ask("Name a sea creature",
+      ["fish", "shark", "whale", "dolphin", "octopus", "squid", "crab", "lobster", "shrimp", "jellyfish", "starfish", "sea star", "seal", "sea turtle", "turtle", "eel", "clam", "oyster", "seahorse", "ray", "stingray", "coral"],
+      ["walrus", "manatee", "orca", "killer whale", "narwhal", "beluga", "penguin", "sea lion", "otter", "sea otter", "urchin", "sea urchin", "anemone", "sea anemone", "barnacle", "mussel", "scallop", "cuttlefish", "nautilus", "manta ray", "hammerhead", "great white", "tuna", "salmon"],
+      ["nudibranch", "sea slug", "sea cucumber", "brittle star", "sand dollar", "horseshoe crab", "chambered nautilus", "vampire squid", "colossal squid", "giant squid", "goblin shark", "frilled shark", "anglerfish", "blobfish", "leafy seadragon", "weedy seadragon", "mantis shrimp", "pistol shrimp", "cone snail"],
+      ["barreleye", "dumbo octopus", "flapjack octopus", "yet crab", "scaly foot snail", "pompeii worm", "vent shrimp", "giant tube worm", "blob sculpin", "snailfish"]),
+    ask("Name a mythical creature",
+      ["dragon", "unicorn", "mermaid", "phoenix", "fairy", "elf", "dwarf", "giant", "troll", "ogre", "griffin", "gryphon", "pegasus", "centaur", "werewolf", "vampire", "zombie", "ghost", "witch", "wizard", "goblin", "kraken"],
+      ["minotaur", "cyclops", "medusa", "hydra", "cerberus", "sphinx", "chimera", "siren", "nymph", "satyr", "faun", "banshee", "leprechaun", "gnome", "pixie", "sprite", "kelpie", "selkie", "yeti", "bigfoot", "sasquatch", "loch ness", "nessie", "manticore", "basilisk", "cockatrice"],
+      ["qilin", "kirin", "fenghuang", "naga", "garuda", "rakshasa", "apsara", "kitsune", "tanuki", "kappa", "oni", "tengu", "yokai", "baku", "nue", "jorogumo", "ammit", "anubis", "bennu", "simurgh", "roc", "rukh", "ifrit", "djinn", "genie", "ghoul"],
+      ["amarok", "adlet", "wendigo", "skinwalker", "chupacabra", "encantado", "curupira", "mapinguari", "yara ma yha who", "bunyip", "drop bear", "taniwha", "leucrocotta", "bonnacon", "alphyn"]),
+    ask("Name a cookie",
+      ["chocolate chip", "oreo", "sugar cookie", "sugar", "oatmeal", "peanut butter", "snickerdoodle", "ginger snap", "gingersnap", "shortbread", "macaron", "fortune cookie", "brownie", "cookie", "chips ahoy", "girl scout", "thin mint"],
+      ["macaroon", "biscotti", "wafer", "butter cookie", "spritz", "linzer", "rugelach", "hamantaschen", "madeleine", "ladyfinger", "pizzelle", "florentine", "sandies", "pecan sandy", "oatmeal raisin", "white chocolate macadamia", "double chocolate", "molasses", "lebkuchen"],
+      ["speculoos", "speculaas", "stroopwafel", "alfajor", "polvoron", "springerle", "pfeffernusse", "peppernut", "kolaczki", "kolacky", "krumkake", "rosquette", "nacatamal", "maamoul", "ghriba", "kanom"],
+      ["sandbakelse", "fattigmann", "kringle", "janhagel", "biscochito", "bizcochito", "cuccidati", "mostaccioli"]),
+    ask("Name an ice cream flavor",
+      ["vanilla", "chocolate", "strawberry", "mint", "mint chocolate chip", "cookie dough", "cookies and cream", "oreo", "chocolate chip", "rocky road", "neapolitan", "butter pecan", "coffee", "caramel"],
+      ["pistachio", "mango", "coconut", "peach", "cherry", "raspberry", "blueberry", "lemon", "birthday cake", "cotton candy", "bubblegum", "moose tracks", "praline", "tin roof", "rum raisin", "spumoni", "sherbet", "sorbet", "gelato", "superman", "rainbow", "cookie monster"],
+      ["ube", "black sesame", "matcha", "hojicha", "earl grey", "lavender", "honey lavender", "salted caramel", "brown butter", "olive oil", "stracciatella", "fior di latte", "bacio", "malaga", "zabaione", "gianduja", "nocciola", "hazelnut"],
+      ["durian", "corn", "wasabi", "soy sauce", "natto", "basil", "parmesan", "blue cheese", "foie gras", "lobster", "brown bread", "hokey pokey"]),
+    ask("Name a snack",
+      ["chips", "potato chips", "popcorn", "pretzel", "pretzels", "candy", "cookie", "cookies", "crackers", "nuts", "fruit", "apple", "banana", "granola bar", "cheese", "string cheese", "goldfish", "cheetos", "doritos", "nachos", "pizza", "ice cream"],
+      ["trail mix", "granola", "jerky", "beef jerky", "hummus", "guacamole", "salsa", "edamame", "rice cake", "fruit snack", "gummies", "yogurt", "pudding", "jello", "popsicle", "frozen yogurt", "mozzarella stick", "onion ring", "fries", "nugget", "hot pocket", "bagel bite"],
+      ["mochi", "onigiri", "senbei", "arare", "pocky", "hi chew", "takoyaki", "okonomiyaki", "empanada", "arepa", "tamale", "elote", "chicharron", "plantain chip", "samosa", "pakora", "bhaji", "spring roll", "lumpia", "banh mi"],
+      ["higashi", "kompeito", "botan ame", "dagashi", "umaibo", "karintou", "okaki", "dango", "taiyaki"]),
+    ask("Name a cat breed",
+      ["siamese", "persian", "maine coon", "tabby", "calico", "black cat", "orange cat", "ragdoll", "bengal", "sphynx", "british shorthair", "american shorthair", "domestic shorthair", "house cat", "mixed"],
+      ["russian blue", "abyssinian", "birman", "burmese", "himalayan", "scottish fold", "munchkin", "savannah", "ocicat", "devon rex", "cornish rex", "oriental", "tonkinese", "balinese", "ragamuffin", "norwegian forest", "siberian", "manx", "bobtail", "turkish angora"],
+      ["chartreux", "korat", "havana brown", "egyptian mau", "somali", "singapura", "pixiebob", "laperm", "selkirk rex", "american curl", "japanese bobtail", "kurilian bobtail", "nebelung", "toyger", "chausie", "serengeti"],
+      ["sokoke", "khao manee", "suphalak", "burmilla", "asian", "australian mist", "lykoi", "dwelf", "elf cat", "bambino", "minskin", "napoleon", "ukrainian levkoy"]),
+    ask("Name a reptile",
+      ["snake", "lizard", "turtle", "crocodile", "alligator", "gecko", "iguana", "chameleon", "komodo dragon", "tortoise", "dinosaur", "frog"],
+      ["python", "boa", "cobra", "rattlesnake", "viper", "anaconda", "garter snake", "corn snake", "king snake", "bearded dragon", "monitor", "skink", "anole", "tegu", "caiman", "gharial", "sea turtle", "box turtle", "snapping turtle", "tuatara"],
+      ["gila monster", "beaded lizard", "mata mata", "alligator snapping turtle", "leatherback", "frilled lizard", "thorny devil", "horned lizard", "uromastyx", "caiman lizard", "basilisk", "jesus lizard", "flying dragon", "glass lizard", "legless lizard", "slow worm"],
+      ["pig nosed turtle", "big headed turtle", "moloch", "earless monitor", "chinese crocodile lizard"]),
+    ask("Name a mountain",
+      ["everest", "mount everest", "kilimanjaro", "denali", "mount denali", "mckinley", "fuji", "mount fuji", "matterhorn", "rainier", "mount rainier", "rocky mountains", "rockies", "alps", "himalayas", "andes", "appalachian", "mount washington"],
+      ["k2", "mont blanc", "aconcagua", "elbrus", "mount elbrus", "whitney", "mount whitney", "shasta", "mount shasta", "hood", "mount hood", "pike's peak", "blanc", "jungfrau", "eiger", "cerro torre", "fitz roy", "logan", "mount logan", "cook", "aoraki", "kosciuszko", "table mountain", "vesuvius", "etna", "st helens", "mount st helens"],
+      ["annapurna", "lhotse", "makalu", "cho oyu", "dhaulagiri", "manaslu", "nanga parbat", "gasherbrum", "broad peak", "kangchenjunga", "kanchenjunga", "vinson", "mount vinson", "puncak jaya", "carstensz", "chimborazo", "cotopaxi", "huascaran", "illimani", "sajama"],
+      ["shishapangma", "gyachung kang", "distaghil sar", "masherbrum", "rakaposhi", "tirich mir", "kongur", "mula tagh", "kailash"]),
+    ask("Name an ocean",
+      ["pacific", "atlantic", "indian", "arctic", "southern", "pacific ocean", "atlantic ocean", "indian ocean", "arctic ocean", "southern ocean"],
+      ["mediterranean", "caribbean", "gulf of mexico", "red sea", "black sea", "baltic", "north sea", "sea of japan", "south china sea"],
+      ["bering", "bering sea", "tasman", "tasman sea", "coral sea", "arabian sea", "philippine sea", "scotia sea", "weddell sea", "ross sea", "labrador sea", "norwegian sea", "barents", "barents sea"],
+      ["sargasso", "sargasso sea", "molucca", "celebes", "banda sea", "timor sea", "arafura", "andaman", "laccadive", "gulf of aden", "gulf of guinea", "gulf of carpentaria"]),
+    ask("Name a video game",
+      ["minecraft", "mario", "super mario", "fortnite", "zelda", "legend of zelda", "tetris", "pokemon", "roblox", "among us", "gta", "grand theft auto", "call of duty", "cod", "halo", "sonic", "pac man", "pacman", "mario kart", "animal crossing", "smash", "super smash bros", "overwatch", "valorant", "league", "league of legends"],
+      ["portal", "undertale", "stardew valley", "terraria", "skyrim", "elder scrolls", "breath of the wild", "ocarina of time", "mario odyssey", "mario 64", "kirby", "metroid", "donkey kong", "street fighter", "mortal kombat", "tekken", "fifa", "madden", "nba 2k", "rocket league", "apex", "apex legends", "destiny", "warzone", "fall guys", "sims", "the sims", "candy crush"],
+      ["outer wilds", "hades", "celeste", "hollow knight", "cuphead", "baba is you", "return of the obra dinn", "disco elysium", "katamari", "journey", "gris", "inside", "limbo", "papers please", "factorio", "rimworld", "slay the spire", "dead cells", "sekiro", "elden ring", "dark souls", "bloodborne", "witcher", "the witcher", "red dead", "red dead redemption"],
+      ["hypnospace outlaw", "tyranny", "planescape", "planescape torment", "pathologic", "killer7", "killer 7", "chulip", "mooncat", "hylics", "caves of qud", "cogmind", "dwarf fortress"]),
+    ask("Name a superhero",
+      ["superman", "batman", "spider man", "spiderman", "wonder woman", "iron man", "hulk", "thor", "captain america", "black panther", "flash", "the flash", "aquaman", "wolverine", "deadpool", "captain marvel", "black widow", "hawkeye"],
+      ["green lantern", "robin", "batgirl", "nightwing", "supergirl", "shazam", "doctor strange", "dr strange", "ant man", "antman", "wasp", "vision", "scarlet witch", "daredevil", "punisher", "cyclops", "storm", "jean grey", "rogue", "gambit", "beast", "iceman", "professor x", "magneto", "catwoman", "joker"],
+      ["static", "static shock", "spawn", "hellboy", "the tick", "invincible", "omni man", "homelander", "blue beetle", "booster gold", "green arrow", "black canary", "zatanna", "constantine", "john constantine", "swamp thing", "animal man", "doom patrol", "moon knight", "ms marvel", "kamala khan", "miles morales", "spider gwen", "silk"],
+      ["eternity", "the sentry", "sentry", "miracleman", "miracle man", "supreme", "savage dragon", "madman", "the mask", "quantum", "captain carrot", "shade", "the question", "question", "plastic man"]),
+    ask("Name a cereal",
+      ["cheerios", "frosted flakes", "lucky charms", "cinnamon toast crunch", "fruit loops", "froot loops", "cocoa puffs", "cocoa pebbles", "fruity pebbles", "raisin bran", "corn flakes", "honey nut cheerios", "captain crunch", "cap'n crunch", "rice krispies", "special k", "life", "chex", "oatmeal", "granola"],
+      ["trix", "apple jacks", "honey bunches of oats", "mini wheats", "frosted mini wheats", "kix", "golden grahams", "cookie crisp", "reeses puffs", "cinnamon toast", "honey smacks", "smacks", "grape nuts", "wheaties", "total", "shredded wheat", "bran flakes", "cracklin oat bran", "honeycomb", "alpha bits"],
+      ["weetabix", "weet bix", "shreddies", "all bran", "muesli", "puffins", "barbara's", "kashi", "ezekiel", "uncle sam", "wheat chex", "rice chex", "corn chex", "cascadian farm"],
+      ["crunchy nut", "cocopops", "ricicles", "sugar puffs", "golden nuggets", "ready brek", "porridge"]),
+    ask("Name a condiment",
+      ["ketchup", "mustard", "mayo", "mayonnaise", "ranch", "bbq", "barbecue sauce", "hot sauce", "salsa", "soy sauce", "butter", "salt", "pepper", "relish", "honey", "syrup", "maple syrup", "jam", "jelly", "peanut butter"],
+      ["sriracha", "tabasco", "frank's", "buffalo", "aioli", "pesto", "hummus", "guacamole", "sour cream", "cream cheese", "horseradish", "wasabi", "teriyaki", "hoisin", "oyster sauce", "fish sauce", "worcestershire", "vinegar", "balsamic", "olive oil", "hot honey", "chili crisp", "gochujang"],
+      ["sambal", "harissa", "zhug", "schug", "chimichurri", "romesco", "aji", "aji amarillo", "berbere", "dukkah", "zaatar", "furikake", "togarashi", "shichimi", "yuzu kosho", "ponzu", "mirin", "sake", "nam pla", "nuoc cham", "ssamjang", "doenjang"],
+      ["karashi", "mentaiko", "umeboshi", "amazake", "shiokoji"]),
+    ask("Name a bread",
+      ["white bread", "wheat bread", "whole wheat", "sourdough", "baguette", "roll", "dinner roll", "bun", "hamburger bun", "hot dog bun", "bagel", "english muffin", "biscuit", "cornbread", "pita", "tortilla", "naan", "toast", "bread"],
+      ["rye", "pumpernickel", "ciabatta", "focaccia", "brioche", "challah", "croissant", "pretzel", "pretzel bun", "flatbread", "lavash", "injera", "roti", "chapati", "paratha", "pita bread", "garlic bread", "french bread", "italian bread", "multigrain", "potato bread", "hawaiian roll", "king's hawaiian"],
+      ["pane", "filone", "boule", "batard", "miche", "pain de mie", "pain au levain", "levain", "poolish", "biga", "damper", "bannock", "soda bread", "irish soda bread", "barmbrack", "stollen", "panettone", "pandoro"],
+      ["teff", "dosa", "appam", "idli", "bao", "mantou", "shaobing", "youtiao", "crumpet", "pikelet", "lefse", "flatbrod", "knackebrod"]),
+    ask("Name a nut",
+      ["peanut", "almond", "cashew", "walnut", "pecan", "pistachio", "hazelnut", "macadamia", "chestnut", "pine nut", "brazil nut", "coconut"],
+      ["sunflower seed", "pumpkin seed", "sesame", "chia", "flax", "peanut butter", "mixed nuts", "trail mix", "acorn", "beechnut", "hickory", "butternut", "kola nut", "water chestnut"],
+      ["pili", "baru", "mongongo", "marula", "kemiri", "candlenut", "gevuina", "chilean hazelnut", "bunya", "oak nut", "beech nut", "hickory nut", "black walnut", "english walnut"],
+      ["pili nut", "baru nut", "cola nut", "kola", "betel nut", "areca"]),
+    ask("Name a style of music",
+      ["pop", "rock", "rap", "hip hop", "country", "jazz", "classical", "metal", "blues", "r&b", "edm", "electronic", "dance", "reggae", "punk", "indie", "folk", "soul", "disco", "k pop", "kpop", "latin"],
+      ["alternative", "indie rock", "hard rock", "heavy metal", "death metal", "black metal", "techno", "house", "dubstep", "trap", "drill", "lofi", "lo fi", "ambient", "opera", "musical", "broadway", "gospel", "funk", "ska", "swing", "bluegrass", "americana", "grunge", "emo", "screamo"],
+      ["bossa nova", "samba", "flamenco", "fado", "tango", "cumbia", "salsa", "merengue", "bachata", "reggaeton", "afrobeats", "highlife", "soukous", "mbaqanga", "qawwali", "ghazal", "raga", "gamelan", "taiko", "enka", "city pop", "shoegaze", "dream pop", "post punk", "new wave", "synthwave", "vaporwave"],
+      ["gagaku", "noh", "throat singing", "khoomei", "joik", "yoik", "morna", "coladeira", "kora music", "taarab", "mbalax", "juju", "fuji", "apala", "kecak"]),
+    ask("Name a toy",
+      ["ball", "doll", "lego", "blocks", "teddy bear", "stuffed animal", "car", "toy car", "action figure", "puzzle", "board game", "yo yo", "yoyo", "slinky", "barbie", "hot wheels", "nerf", "play doh", "crayons", "cards", "bike", "bicycle", "scooter"],
+      ["train", "toy train", "kite", "frisbee", "jump rope", "hula hoop", "jacks", "marbles", "top", "spinning top", "rubiks cube", "fidget spinner", "slime", "kinetic sand", "playmobil", "lincoln logs", "erector", "k'nex", "beyblade", "pokemon card", "trading cards", "nerf gun", "water gun", "bubble", "bubbles"],
+      ["diabolo", "kendama", "cup and ball", "bilboquet", "jacob's ladder", "zoetrope", "thaumatrope", "kaleidoscope", "view master", "etch a sketch", "lite brite", "spirograph", "wooly willy", "mr potato head", "potato head", "cabbage patch", "polly pocket", "my little pony", "transformers", "gijoe", "gi joe"],
+      ["phenakistoscope", "praxinoscope", "magna doodle", "aqua dots", "perler", "fuse beads"]),
+    ask("Name a fabric",
+      ["cotton", "wool", "silk", "denim", "leather", "polyester", "nylon", "linen", "fleece", "velvet", "satin", "lace", "canvas", "flannel", "jersey"],
+      ["corduroy", "tweed", "cashmere", "suede", "chiffon", "organza", "taffeta", "rayon", "spandex", "lycra", "acrylic", "modal", "bamboo", "hemp", "burlap", "felt", "terrycloth", "terry", "chambray", "seersucker", "khaki", "twill"],
+      ["brocade", "damask", "jacquard", "boucle", "herringbone", "houndstooth", "plaid", "tartan", "gingham", "toile", "chenille", "mohair", "angora", "alpaca", "vicuna", "qiviut", "pi\u00f1a", "abaca", "raffia"],
+      ["shahtoosh", "pashmina", "kuba", "kente", "adire", "batik", "shibori", "ikat", "songket"]),
+    ask("Name a tool",
+      ["hammer", "screwdriver", "saw", "wrench", "drill", "pliers", "tape measure", "level", "nail", "screw", "knife", "scissors", "shovel", "rake", "axe", "ladder", "flashlight", "toolbox"],
+      ["socket", "socket wrench", "allen wrench", "hex key", "chisel", "file", "clamp", "vise", "mallet", "sledgehammer", "crowbar", "pry bar", "utility knife", "box cutter", "staple gun", "nail gun", "circular saw", "jigsaw", "chainsaw", "sander", "grinder", "soldering iron", "multimeter", "stud finder"],
+      ["plane", "hand plane", "spoke shave", "spokeshave", "drawknife", "adze", "fro", "froe", "awl", "bradawl", "brace", "auger", "gimlet", "router", "lathe", "mill", "caliper", "micrometer", "feeler gauge", "torque wrench", "pipe wrench"],
+      ["scorp", "travisher", "inshave", "crooked knife", "twybill", "slick", "mortise chisel", "firmer"]),
+    ask("Name a berry",
+      ["strawberry", "blueberry", "raspberry", "blackberry", "cranberry", "grape", "cherry"],
+      ["boysenberry", "gooseberry", "elderberry", "mulberry", "huckleberry", "currant", "blackcurrant", "redcurrant", "lingonberry", "cloudberry", "salmonberry", "dewberry", "loganberry", "acai", "goji"],
+      ["serviceberry", "juneberry", "saskatoon", "chokeberry", "aronia", "sea buckthorn", "buffaloberry", "silverberry", "hackberry", "bayberry", "waxberry", "barberry", "wolfberry", "camu camu"],
+      ["bakeapple", "thimbleberry", "wineberry", "jostaberry", "tayberry", "youngberry", "olallieberry", "marionberry"]),
+    ask("Name a card game",
+      ["poker", "blackjack", "solitaire", "go fish", "war", "crazy eights", "uno", "spades", "hearts", "rummy", "old maid", "slapjack", "egyptian rat screw", "ers", "bs", "president", "speed"],
+      ["bridge", "euchre", "canasta", "gin rummy", "cribbage", "pinochle", "whist", "texas holdem", "texas hold em", "holdem", "five card draw", "omaha", "baccarat", "cheat", "spoons", "egyptian ratscrew", "mao", "exploding kittens", "phase 10", "skip bo", "dos"],
+      ["tarot", "skat", "preference", "belote", "bezique", "piquet", "ecarte", "napoleon", "durak", "big two", "big 2", "ti\u1ebfn l\u00ean", "scopa", "briscola", "tressette", "mus", "truc", "truco", "sueca", "samba"],
+      ["tute", "gui\u00f1ote", "scopone", "tresette"]),
+    ask("Name an element",
+      ["hydrogen", "oxygen", "gold", "silver", "iron", "carbon", "helium", "nitrogen", "copper", "sodium", "chlorine", "calcium", "neon", "aluminum", "aluminium"],
+      ["zinc", "nickel", "lead", "tin", "mercury", "potassium", "sulfur", "sulphur", "magnesium", "silicon", "iodine", "uranium", "platinum", "lithium", "titanium", "cobalt", "chromium", "argon", "fluorine", "phosphorus", "manganese"],
+      ["tungsten", "barium", "bromine", "krypton", "xenon", "radon", "boron", "beryllium", "scandium", "vanadium", "gallium", "germanium", "arsenic", "selenium", "strontium", "yttrium", "zirconium", "niobium", "molybdenum", "technetium", "ruthenium", "rhodium", "palladium", "cadmium", "indium", "antimony", "tellurium", "cesium", "lanthanum"],
+      ["praseodymium", "neodymium", "promethium", "samarium", "europium", "gadolinium", "terbium", "dysprosium", "holmium", "erbium", "thulium", "ytterbium", "lutetium", "hafnium", "tantalum", "rhenium", "osmium", "iridium", "thallium", "polonium", "astatine", "francium", "radium", "actinium", "thorium", "protactinium", "neptunium", "plutonium", "americium", "curium", "berkelium", "californium", "einsteinium", "fermium", "mendelevium", "nobelium", "lawrencium", "rutherfordium", "dubnium", "seaborgium", "bohrium", "hassium", "meitnerium", "darmstadtium", "roentgenium", "copernicium", "nihonium", "flerovium", "moscovium", "livermorium", "tennessine", "oganesson"]),
+    ask("Name a currency",
+      ["dollar", "us dollar", "usd", "euro", "pound", "yen", "peso", "cent", "penny", "nickel", "dime", "quarter", "rupee", "yuan", "won", "franc", "canadian dollar", "australian dollar"],
+      ["ruble", "rouble", "real", "rand", "lira", "krona", "krone", "shekel", "dirham", "riyal", "dinar", "baht", "ringgit", "rupiah", "dong", "forint", "zloty", "koruna", "leu", "lev", "kuna", "swiss franc", "bitcoin", "crypto"],
+      ["kwacha", "shilling", "naira", "cedi", "birr", "ouguiya", "dalasi", "leone", "dobra", "metical", "kwanza", "pula", "lilangeni", "loti", "ariary", "vatu", "paanga", "tala", "kina", "tugrik", "som", "manat", "tenge", "dram", "lari"],
+      ["ngultrum", "rufiyaa", "pataca", "kyat", "kip", "riel", "taka", "afghani", "somoni"]),
   ];
 
   var sky = document.getElementById("sky");
@@ -277,6 +613,7 @@
   var current = null;
   var lastPrompt = "";
   var burns = 0;
+  var streak = 0;
   var alt = 0;
   var shown = 0;
   var kick = 0;
@@ -287,8 +624,6 @@
   var sepAge = 0;
   var mode = "start";
   var locked = false;
-  var startedAt = 0;
-  var left = SECONDS;
   var frame = 0;
 
   for (var i = 0; i < 110; i++) {
@@ -299,7 +634,7 @@
       c: Math.random() < 0.12 ? "#f0d7a2" : "#c9d4e4"
     });
   }
-  for (var t = 0; t < 16; t++) {
+  for (var t = 0; t < DOOM; t++) {
     var cell = document.createElement("i");
     meterEl.appendChild(cell);
   }
@@ -338,8 +673,13 @@
     if (!key || !current) return null;
     var deck = current[1];
     if (deck[key] != null) return deck[key];
-    if (key.endsWith("es") && deck[key.slice(0, -2)] != null) return deck[key.slice(0, -2)];
-    if (key.endsWith("s") && deck[key.slice(0, -1)] != null) return deck[key.slice(0, -1)];
+    var stems = [];
+    if (key.endsWith("ies") && key.length > 4) stems.push(key.slice(0, -3) + "y");
+    if (key.endsWith("es") && key.length > 3) stems.push(key.slice(0, -2));
+    if (key.endsWith("s") && key.length > 2) stems.push(key.slice(0, -1));
+    for (var s = 0; s < stems.length; s++) {
+      if (deck[stems[s]] != null) return deck[stems[s]];
+    }
     return null;
   }
 
@@ -365,22 +705,25 @@
     altEl.textContent = km + " km";
     bandEl.textContent = regime;
     regimeEl.dataset.regime = regime;
-    clockEl.textContent = Math.max(0, Math.ceil(left)) + "s";
+    var safe = Math.max(0, DOOM - streak);
+    clockEl.textContent = safe + " left";
     var cells = meterEl.children;
-    var lit = Math.round((left / SECONDS) * cells.length);
-    for (var i = 0; i < cells.length; i++) cells[i].className = i < lit ? "on" : "";
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].className = i < safe ? (safe <= 2 ? "on warn" : "on") : "";
+    }
   }
 
-  function cutoff() {
+  function crash() {
     locked = true;
     input.disabled = true;
     note.className = "note bad";
-    note.textContent = "Engine cutoff.";
+    note.textContent = "Stack lost.";
+    kick -= 16;
     setTimeout(function () {
       document.getElementById("final").textContent = Math.round(alt) + " km";
-      document.getElementById("blurb").textContent = burns
-        ? burns + (burns === 1 ? " burn." : " burns.") + " " + band(alt) + "."
-        : "Still on the pad.";
+      var line = DOOM + " common answers in a row.";
+      if (burns) line += " " + burns + (burns === 1 ? " burn." : " burns.") + " " + band(alt) + ".";
+      document.getElementById("blurb").textContent = line;
       show("done");
       document.getElementById("again").focus();
     }, 650);
@@ -388,15 +731,12 @@
 
   function begin() {
     locked = false;
-    left = SECONDS;
-    startedAt = performance.now();
     nextDeck();
     note.textContent = "";
     note.className = "note";
     input.disabled = false;
     input.value = "";
     promptEl.textContent = current[0];
-    burnEl.textContent = "Prompt " + (burns + 1);
     paintHud();
     show("play");
     input.focus();
@@ -408,6 +748,7 @@
     kick = 0;
     hover = 0;
     burns = 0;
+    streak = 0;
     separated = false;
     sepAge = 0;
     queue = [];
@@ -431,25 +772,34 @@
     locked = true;
     burns += 1;
     if (pts <= 40) {
-      var loss = pts === 10 ? 36 : 14;
+      streak += 1;
+      var loss = pts === 10 ? 10 : 4;
       var next = Math.max(0, alt - loss);
       var delta = alt - next;
       alt = next;
-      kick -= pts === 10 ? 26 : 14;
+      kick -= pts === 10 ? 12 : 6;
       note.className = "note bad";
-      note.textContent = TIERS[pts] + (delta ? ". -" + delta + " km." : ". Held the pad.");
+      var dip = TIERS[pts] + (delta ? ". -" + delta + " km." : ". Held the pad.");
+      if (streak >= DOOM) {
+        note.textContent = dip;
+        crash();
+        return;
+      }
+      note.textContent = dip + " " + (DOOM - streak) + " left.";
     } else {
+      var steady = streak > 0;
+      streak = 0;
       var gain = pts;
       var thick = false;
       if (alt < ATMO) {
-        var factor = 0.42 + 0.38 * (alt / ATMO);
+        var factor = 0.82 + 0.18 * (alt / ATMO);
         gain = Math.max(16, Math.round(pts * factor));
         thick = gain < pts;
       }
       alt += gain;
       kick += 5 + gain * 0.22;
       note.className = "note good";
-      note.textContent = TIERS[pts] + ". +" + gain + " km." + (thick ? " Thick air." : "");
+      note.textContent = TIERS[pts] + ". +" + gain + " km." + (thick ? " Thick air." : "") + (steady ? " Hull steady." : "");
     }
     input.disabled = true;
     setTimeout(begin, 780);
@@ -460,119 +810,131 @@
     bx.fillRect(x, y, 1, 1);
   }
 
-  function steelTone(dx, half) {
-    if (dx === -half) return "#f7f4ee";
-    if (dx === -half + 1) return "#e2e8ee";
-    if (dx >= half) return "#3e444c";
-    if (dx < -1) return "#c4ced8";
-    if (dx < 2) return "#96a0ac";
-    return "#606872";
+  function hullHalf(row) {
+    var halves = [0, 0, 1, 1, 1, 2, 2, 2];
+    if (row < halves.length) return halves[row];
+    return BODY;
+  }
+
+  function steelTone(dx, half, row) {
+    var weld = row % 4 === 3;
+    if (dx === -half) return weld ? "#9aa3ad" : "#f7f4ee";
+    if (dx === -half + 1) return weld ? "#7e8792" : "#d5dee8";
+    if (dx <= 0) return weld ? "#5c656f" : "#aeb8c2";
+    return weld ? "#3a4048" : "#7a8490";
   }
 
   function tileTone(row, dx) {
-    var local = dx - 2;
-    if (local % 3 === 2 || row % 3 === 2) return "#08070a";
-    return ((Math.floor(local / 3) + Math.floor(row / 3)) % 2) ? "#161418" : "#221e26";
+    if ((row + dx) % 2 === 0 && row % 2 === 0) return "#07060a";
+    return ((Math.floor(row / 2) + dx) % 2 === 0) ? "#1a171e" : "#2a2630";
   }
 
-  function swept(ox, oy, y0, rows) {
-    var body = 7;
-    for (var i = 0; i < rows.length; i++) {
-      var pat = rows[i];
-      for (var k = 0; k < pat.length; k++) {
-        if (pat.charAt(k) === " ") continue;
-        var dx = body + k;
-        var y = oy + y0 + i;
-        var color = i === 0 ? "#d6dae0" : (k === pat.length - 1 ? "#060508" : ((i + k) % 3 === 0 ? "#201e24" : "#121016"));
-        dot(ox + CX + dx, y, color);
-        dot(ox + CX - dx, y, color);
+  function windward(row, dx) {
+    if (row < 2) return false;
+    if (dx > 0) return true;
+    if (dx === 0 && row % 3 !== 1) return true;
+    return false;
+  }
+
+  function paintFlap(ox, oy, y0, spans) {
+    var i, k, row, half, edge;
+    for (i = 0; i < spans.length; i++) {
+      row = y0 + i;
+      half = row < SHIP_H ? hullHalf(row) : BODY;
+      for (k = 1; k <= spans[i]; k++) {
+        edge = i === 0 || k === spans[i];
+        dot(ox + CX + half + k, oy + row, edge ? "#d6dae0" : ((i + k) % 2 === 0 ? "#100e14" : "#221e28"));
+        dot(ox + CX - (half + k), oy + row, edge ? "#f4f7fb" : (k === 1 ? "#c5ced6" : "#8e98a4"));
       }
     }
   }
 
   function paintShip(ox, oy) {
-    var halves = [0, 1, 1, 2, 3, 4, 5, 6, 7, 7];
     var row, dx, half, color;
     for (row = 0; row < SHIP_H; row++) {
-      half = row < halves.length ? halves[row] : 7;
+      half = hullHalf(row);
       for (dx = -half; dx <= half; dx++) {
-        if (row >= SHIP_H - 2) color = dx === -half ? "#d6be96" : (dx > 1 ? "#6e5840" : "#b09470");
-        else if (dx >= 2 && row >= 8) color = tileTone(row, dx);
-        else color = steelTone(dx, half);
+        if (row >= SHIP_H - 2) color = dx === -half ? "#c5ced6" : (dx >= half ? "#4a515a" : "#8b949e");
+        else if (windward(row, dx)) color = tileTone(row, dx);
+        else color = steelTone(dx, half, row);
+        if (dx === -1 && row >= 8 && row < SHIP_H - 3 && !windward(row, dx)) color = "#6a5538";
         dot(ox + CX + dx, oy + row, color);
       }
     }
     dot(ox + CX, oy, "#fffdf8");
-    for (dx = -6; dx < 2; dx++) dot(ox + CX + dx, oy + 9, "#788088");
-    for (row = 11; row < SHIP_H - 2; row++) dot(ox + CX - 4, oy + row, "#586068");
-    dot(ox + CX - 3, oy + 12, "#1e4660");
-    dot(ox + CX - 2, oy + 12, "#aadcea");
-    dot(ox + CX - 3, oy + 13, "#3482a8");
-    dot(ox + CX - 2, oy + 13, "#6eb4ce");
-    swept(ox, oy, 9, ["##", "####", "######", "####", "##"]);
-    swept(ox, oy, 17, ["###", "#####", "#######", "#########", "#######", "#####", "###"]);
+    paintFlap(ox, oy, 3, [1, 2, 2, 1]);
+    paintFlap(ox, oy, SHIP_H - 8, [1, 2, 2, 3, 3, 2, 2, 1]);
   }
 
   function paintGrid(ox, oy) {
-    var pat = ["######", "# ## #", "# ## #", "######", "# ## #", "######"];
-    var body = 7;
-    for (var i = 0; i < pat.length; i++) {
-      for (var k = 0; k < pat[i].length; k++) {
+    var pat = ["###", "# #", "###", "# #", "###"];
+    var i, k, edge;
+    for (i = 0; i < pat.length; i++) {
+      for (k = 0; k < pat[i].length; k++) {
         if (pat[i].charAt(k) !== "#") continue;
-        var edge = i === 0 || k === 0 || k === pat[i].length - 1;
-        var color = edge ? "#bec4cc" : "#4e545e";
-        dot(ox + CX + body + k, oy + 2 + i, color);
-        dot(ox + CX - (body + k), oy + 2 + i, color);
+        edge = i === 0 || i === pat.length - 1 || k === 0 || k === pat[i].length - 1;
+        dot(ox + CX + BODY + 1 + k, oy + 2 + i, edge ? "#e7edf3" : "#5a6572");
+        dot(ox + CX - (BODY + 1 + k), oy + 2 + i, edge ? "#e7edf3" : "#5a6572");
       }
-    }
-  }
-
-  function paintBell(x, y, wide) {
-    var span = wide ? 2 : 1;
-    var dx;
-    for (dx = -span; dx <= span; dx++) {
-      dot(x + dx, y, dx === 0 ? "#d6a068" : "#ba7a4a");
-      dot(x + dx, y + 1, dx === 0 ? "#8ccef5" : "#1c1816");
-      dot(x + dx, y + 2, dx === 0 ? "#282420" : "#100e0c");
     }
   }
 
   function paintBoost(ox, oy) {
+    var tankH = BOOST_H - 3;
     var row, dx, half, color;
-    for (row = 0; row < BOOST_H - 3; row++) {
-      half = row < 2 ? 8 : 7;
+    for (row = 0; row < tankH; row++) {
+      half = row < 2 ? BODY + 1 : BODY;
       for (dx = -half; dx <= half; dx++) {
-        if (row < 2) color = Math.abs(dx) === half ? "#b4bac2" : (dx % 2 ? "#28262e" : "#18161c");
-        else {
-          color = steelTone(dx, half);
-          if (row % 5 === 4 && dx < 2) color = "#788088";
-          if (dx === -3 && row > 2) color = "#565e68";
-        }
+        if (row < 2) {
+          if (Math.abs(dx) === half) color = "#d5dbe3";
+          else if (row === 0 && dx % 2 === 0) continue;
+          else color = "#16141a";
+        } else color = steelTone(dx, half, row + 3);
         dot(ox + CX + dx, oy + row, color);
+      }
+      if (row >= Math.floor(tankH * 0.62)) {
+        dot(ox + CX + BODY + 1, oy + row, "#b7c0c8");
+        dot(ox + CX - (BODY + 1), oy + row, "#8a939c");
       }
     }
     paintGrid(ox, oy);
-    var bells = [-9, -6, -3, 0, 3, 6, 9];
-    for (var i = 0; i < bells.length; i++) paintBell(ox + CX + bells[i], oy + BOOST_H - 3, false);
+    for (dx = BODY + 1; dx <= BODY + 2; dx++) {
+      dot(ox + CX + dx, oy + 7, "#e7edf2");
+      dot(ox + CX - dx, oy + 7, "#9aa3ad");
+    }
+    var bellY = oy + BOOST_H - 3;
+    for (dx = -BODY; dx <= BODY; dx++) {
+      dot(ox + CX + dx, bellY, "#6a5e52");
+      dot(ox + CX + dx, bellY + 1, dx % 2 === 0 ? "#e8a45a" : "#8a5a32");
+    }
+    dot(ox + CX - BODY, bellY + 2, "#e8a45a");
+    dot(ox + CX + BODY, bellY + 2, "#e8a45a");
   }
 
   function paintShipBells(ox, oy) {
-    paintBell(ox + CX - 5, oy, true);
-    paintBell(ox + CX, oy, false);
-    paintBell(ox + CX + 5, oy, true);
+    var dx;
+    for (dx = -1; dx <= 1; dx++) {
+      dot(ox + CX + dx, oy, "#6a5e52");
+      dot(ox + CX + dx, oy + 1, dx === 0 ? "#e8a45a" : "#8a5a32");
+    }
+    for (dx = -2; dx <= 2; dx += 4) {
+      dot(ox + CX + dx, oy, "#8a7b6c");
+      dot(ox + CX + dx, oy + 1, "#4a4038");
+      dot(ox + CX + dx, oy + 2, "#e8a45a");
+    }
   }
 
   function paintFlame(ox, y, bells, tick, extra) {
     var hot = ["#fff6c8", "#ffd27a", "#f0a03a"];
     var mid = ["#f0a03a", "#e07030", "#c44e24"];
     var deep = ["#c44e24", "#a33a1c", "#7a2814"];
-    for (var i = 0; i < bells.length; i++) {
-      var len = 2 + ((tick + i) % 3) + (extra ? 2 : 0);
-      var span = bells.length > 3 ? ((i === 0 || i === bells.length - 1) ? 1 : 0) : (i === 1 ? 0 : 2);
-      for (var dy = 0; dy < len; dy++) {
-        var color = dy === 0 ? hot[tick % 3] : (dy < 3 ? mid[(tick + dy) % 3] : deep[(tick + i) % 3]);
-        bx.fillStyle = color;
-        bx.fillRect(ox + CX + bells[i] - span, y + dy, span * 2 + 1, 1);
+    var i, dy, len, color;
+    for (i = 0; i < bells.length; i++) {
+      len = 2 + ((tick + i) % 3) + (extra ? 2 : 0);
+      if (bells.length === 3 && i !== 1) len += 1;
+      for (dy = 0; dy < len; dy++) {
+        color = dy === 0 ? hot[tick % 3] : (dy < 3 ? mid[(tick + dy) % 3] : deep[(tick + i) % 3]);
+        dot(ox + CX + bells[i], y + dy, color);
       }
     }
   }
@@ -727,7 +1089,7 @@
   function paintPad(ground, stand, stackH) {
     var shipX = Math.floor(buf.width / 2 - VW / 2);
     var top = Math.floor(stand - stackH - 1);
-    var towerX = shipX + CX + 10;
+    var towerX = shipX + CX + 8;
     var foot = Math.floor(ground);
     var mast = Math.max(0, foot - top);
     bx.fillStyle = "#c5ced6";
@@ -735,18 +1097,18 @@
     bx.fillStyle = "#7c868f";
     bx.fillRect(towerX + 2, top, 1, mast);
     bx.fillStyle = "#9aa3ae";
-    bx.fillRect(towerX - 5, top + 14, 5, 1);
-    bx.fillRect(towerX - 6, top + 28, 6, 1);
-    bx.fillRect(towerX - 4, top + 20, 4, 2);
+    bx.fillRect(towerX - 5, top + Math.floor(mast * 0.22), 5, 1);
+    bx.fillRect(towerX - 6, top + Math.floor(mast * 0.48), 6, 1);
+    bx.fillRect(towerX - 4, top + Math.floor(mast * 0.66), 4, 2);
     bx.fillStyle = frame % 24 < 12 ? "#e7a23a" : "#7a5420";
     bx.fillRect(towerX, top, 2, 1);
-    var standX = shipX + CX - 7;
+    var standX = shipX + CX - 5;
     var leg = Math.max(2, foot - Math.floor(stand));
     bx.fillStyle = "#6a5c4c";
-    bx.fillRect(standX, Math.floor(stand), 15, 2);
+    bx.fillRect(standX, Math.floor(stand), 11, 2);
     bx.fillStyle = "#3a342e";
     bx.fillRect(standX + 1, Math.floor(stand) + 2, 2, leg);
-    bx.fillRect(standX + 12, Math.floor(stand) + 2, 2, leg);
+    bx.fillRect(standX + 8, Math.floor(stand) + 2, 2, leg);
   }
 
   function fillDot(cx, cy, r, color) {
@@ -810,13 +1172,7 @@
 
   function draw() {
     frame++;
-    if (mode === "play" && !locked) {
-      left = Math.max(0, SECONDS - (performance.now() - startedAt) / 1000);
-      if (left <= 0) cutoff();
-      paintHud();
-    } else if (mode === "play") {
-      paintHud();
-    }
+    if (mode === "play") paintHud();
     var goal = mode === "start" ? 0 : 1;
     hover += (goal - hover) * 0.06;
     shown += (alt - shown) * 0.045;
@@ -859,7 +1215,7 @@
     var highTop = Math.floor(h * 0.06);
     var climb = 1 - Math.exp(-shown / 480);
     var shipY = Math.floor(padBase - stackH + (highTop - (padBase - stackH)) * Math.min(1, hover * 0.1 + climb) - kick);
-    if (shipY < 2) shipY = 2;
+    if (shipY < -8) shipY = -8;
     if (shipY > Math.floor(h * 0.70)) shipY = Math.floor(h * 0.70);
     var shipX = Math.floor(w / 2 - shipW / 2);
     if (!separated && shown >= ATMO && mode !== "start") {
@@ -872,18 +1228,18 @@
     var tick = Math.floor(frame / 4);
     var thrusting = mode !== "done" && hover > 0.15 && kick >= -0.4;
     if (!separated) {
-      if (thrusting) paintFlame(shipX, shipY + stackH, [-9, -6, -3, 0, 3, 6, 9], tick, kick > 10);
+      if (thrusting) paintFlame(shipX, shipY + stackH, BOOST_BELLS, tick, kick > 10);
       paintBoost(shipX, shipY + SHIP_H);
     }
     paintShip(shipX, shipY);
     if (separated) {
-      if (thrusting) paintFlame(shipX, shipY + SHIP_H + 3, [-5, 0, 5], tick, kick > 10);
+      if (thrusting) paintFlame(shipX, shipY + SHIP_H + 2, SHIP_BELLS, tick, kick > 10);
       paintShipBells(shipX, shipY + SHIP_H);
       sepAge++;
       boostY += 1.15 + Math.min(2.6, sepAge * 0.05);
       boostX += 0.85;
       if (boostY < h + 8 && boostX < w + 8) {
-        if (sepAge < 48 && mode !== "done") paintFlame(Math.round(boostX), Math.round(boostY) + BOOST_H, [-9, -6, -3, 0, 3, 6, 9], tick, false);
+        if (sepAge < 48 && mode !== "done") paintFlame(Math.round(boostX), Math.round(boostY) + BOOST_H, BOOST_BELLS, tick, false);
         paintBoost(Math.round(boostX), Math.round(boostY));
       }
     }
